@@ -1,0 +1,4414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#030306">
+  <title>print("helllo world") — Genesis of Computation</title>
+  <meta name="description" content='すべてのソフトウェアの原点である Hello World を、14mm超広角シネマレンズ光学・True 16-bit HDR・YCoCg TSSAA + CAS適応鮮鋭化・9波長スペクトル色分散で描くインタラクティブ映像作品'>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --obsidian: #030306;
+      --ivory: #fcf7ee;
+      --champagne: #efd4a4;
+      --gold: #f6c978;
+      --ice: #b6deff;
+      --muted: rgba(240, 234, 224, 0.74);
+      --hairline: rgba(252, 247, 238, 0.14);
+      --hairline-strong: rgba(252, 247, 238, 0.28);
+      --glass: rgba(5, 6, 11, 0.56);
+
+      /* Dynamic scene-coupled optical palette */
+      --accent-warm: #f6c978;
+      --accent-warm-rgb: 246, 201, 120;
+      --accent-cool: #9cd4ff;
+      --accent-cool-rgb: 156, 212, 255;
+      --accent-core: #fff9ec;
+      --accent-glow: rgba(246, 201, 120, 0.44);
+      --scene-bg-core: #0d1019;
+    }
+
+    #stage[data-scene="0"] {
+      --accent-warm: #f6c978;
+      --accent-warm-rgb: 246, 201, 120;
+      --accent-cool: #9cd4ff;
+      --accent-cool-rgb: 156, 212, 255;
+      --accent-glow: rgba(246, 201, 120, 0.44);
+      --scene-bg-core: #0f111a;
+    }
+
+    #stage[data-scene="1"] {
+      --accent-warm: #ffaf66;
+      --accent-warm-rgb: 255, 175, 102;
+      --accent-cool: #8bc4ff;
+      --accent-cool-rgb: 139, 196, 255;
+      --accent-glow: rgba(255, 168, 92, 0.48);
+      --scene-bg-core: #120d16;
+    }
+
+    #stage[data-scene="2"] {
+      --accent-warm: #f4c468;
+      --accent-warm-rgb: 244, 196, 104;
+      --accent-cool: #c2d4ea;
+      --accent-cool-rgb: 194, 212, 234;
+      --accent-glow: rgba(244, 196, 104, 0.46);
+      --scene-bg-core: #111015;
+    }
+
+    #stage[data-scene="3"] {
+      --accent-warm: #f2cf94;
+      --accent-warm-rgb: 242, 207, 148;
+      --accent-cool: #7ce6e2;
+      --accent-cool-rgb: 124, 230, 226;
+      --accent-glow: rgba(124, 230, 226, 0.42);
+      --scene-bg-core: #091319;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--obsidian);
+      color: var(--ivory);
+      font-family: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "zero" 1, "ss01" 1;
+      text-rendering: geometricPrecision;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, var(--scene-bg-core) 0%, #030306 74%);
+      cursor: crosshair;
+      user-select: none;
+      touch-action: none;
+      transition: background 1.2s ease;
+    }
+
+    #stage:fullscreen,
+    #stage:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    canvas.layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    #gl-canvas { z-index: 1; }
+    #fx-canvas { z-index: 2; }
+
+    /* Subtle cinema master optical frame & telemetry */
+    .vf-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .stage-clean .vf-layer,
+    .stage-clean .hud {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* Ultra-wide cinema viewfinder precision corner brackets */
+    .corner {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      opacity: 0;
+      transform: scale(0.72);
+      transition:
+        opacity 1.5s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 1.5s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.9s ease;
+    }
+
+    .corner::after {
+      content: "";
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: rgba(var(--accent-warm-rgb), 0.92);
+      box-shadow: 0 0 8px rgba(var(--accent-warm-rgb), 0.72);
+    }
+
+    .stage-ready .corner {
+      opacity: 0.42;
+      transform: scale(1);
+    }
+    .stage-fullscreen .corner { opacity: 0.18; }
+
+    .corner.tl {
+      top: calc(16px + env(safe-area-inset-top, 0px));
+      left: calc(16px + env(safe-area-inset-left, 0px));
+      border-top: 1px solid rgba(252, 247, 238, 0.78);
+      border-left: 1px solid rgba(252, 247, 238, 0.78);
+    }
+    .corner.tl::after { top: 4px; left: 4px; }
+
+    .corner.tr {
+      top: calc(16px + env(safe-area-inset-top, 0px));
+      right: calc(16px + env(safe-area-inset-right, 0px));
+      border-top: 1px solid rgba(252, 247, 238, 0.78);
+      border-right: 1px solid rgba(252, 247, 238, 0.78);
+    }
+    .corner.tr::after { top: 4px; right: 4px; }
+
+    .corner.bl {
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      left: calc(16px + env(safe-area-inset-left, 0px));
+      border-bottom: 1px solid rgba(252, 247, 238, 0.78);
+      border-left: 1px solid rgba(252, 247, 238, 0.78);
+    }
+    .corner.bl::after { bottom: 4px; left: 4px; }
+
+    .corner.br {
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      right: calc(16px + env(safe-area-inset-right, 0px));
+      border-bottom: 1px solid rgba(252, 247, 238, 0.78);
+      border-right: 1px solid rgba(252, 247, 238, 0.78);
+    }
+    .corner.br::after { bottom: 4px; right: 4px; }
+
+    /* Cinema optical metadata strips */
+    .vf-meta {
+      position: absolute;
+      top: calc(18px + env(safe-area-inset-top, 0px));
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 9.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(244, 238, 226, 0.48);
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 1.3s ease 0.35s, transform 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.35s;
+      white-space: nowrap;
+    }
+
+    .stage-ready .vf-meta {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .stage-fullscreen .vf-meta { opacity: 0.36; }
+
+    .vf-meta.left {
+      left: calc(44px + env(safe-area-inset-left, 0px));
+    }
+
+    .vf-meta.right {
+      right: calc(44px + env(safe-area-inset-right, 0px));
+    }
+
+    .vf-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-warm);
+      box-shadow: 0 0 10px rgba(var(--accent-warm-rgb), 0.9);
+      animation: pulseDot 2.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.42; transform: scale(0.85); }
+      50%      { opacity: 1; transform: scale(1.18); }
+    }
+
+    .vf-sep {
+      opacity: 0.35;
+    }
+
+    .vf-scene-tag {
+      color: rgba(var(--accent-warm-rgb), 0.88);
+      transition: color 0.8s ease;
+    }
+
+    .vf-hide-sm { display: none; }
+    @media (min-width: 680px) {
+      .vf-hide-sm { display: inline; }
+    }
+
+    /* Center-top precision alignment reticle tick */
+    .vf-top-notch {
+      position: absolute;
+      top: calc(16px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: 54px;
+      height: 7px;
+      opacity: 0;
+      transition: opacity 1.4s ease 0.4s;
+    }
+    .stage-ready .vf-top-notch { opacity: 0.36; }
+    .vf-top-notch::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(252, 247, 238, 0.72), transparent);
+    }
+    .vf-top-notch::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 1px;
+      height: 6px;
+      background: rgba(var(--accent-warm-rgb), 0.95);
+      transform: translateX(-50%);
+      box-shadow: 0 0 8px rgba(var(--accent-warm-rgb), 0.7);
+    }
+
+    /* Ultra-wide optical perspective 3D stage */
+    main {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding:
+        calc(2.1rem + env(safe-area-inset-top, 0px))
+        calc(1rem + env(safe-area-inset-right, 0px))
+        calc(4.8rem + env(safe-area-inset-bottom, 0px))
+        calc(1rem + env(safe-area-inset-left, 0px));
+      perspective: 760px;
+      pointer-events: none;
+    }
+
+    .typo-rig {
+      position: relative;
+      transform-style: preserve-3d;
+      will-change: transform;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: 100%;
+      text-align: center;
+    }
+
+    /* Editorial eyebrow label */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65em;
+      font-size: clamp(9.5px, 2vw, 11.5px);
+      letter-spacing: 0.36em;
+      text-transform: uppercase;
+      color: rgba(var(--accent-warm-rgb), 0.84);
+      margin-bottom: 0.9rem;
+      opacity: 0;
+      filter: blur(8px);
+      transform: translate3d(0, 12px, -30px);
+      transition:
+        opacity 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+        filter 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+        transform 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+        letter-spacing 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+        color 0.9s ease;
+      text-shadow:
+        -1px 0 8px rgba(var(--accent-cool-rgb), 0.30),
+        1px 0 8px rgba(var(--accent-warm-rgb), 0.38),
+        0 2px 14px rgba(0, 0, 0, 0.88);
+    }
+
+    .eyebrow::before,
+    .eyebrow::after {
+      content: "";
+      width: 16px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(var(--accent-warm-rgb), 0.72));
+      opacity: 0.72;
+    }
+    .eyebrow::after {
+      background: linear-gradient(270deg, transparent, rgba(var(--accent-cool-rgb), 0.72));
+    }
+
+    .stage-ready .eyebrow {
+      opacity: 1;
+      filter: blur(0);
+      letter-spacing: 0.25em;
+      transform: translate3d(0, 0, 14px);
+    }
+
+    /* Kinetic optical laser rules with precision diamond finials */
+    .optical-rule {
+      position: relative;
+      width: min(82vw, 620px);
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        rgba(var(--accent-warm-rgb), 0) 0%,
+        rgba(var(--accent-warm-rgb), 0.34) 16%,
+        rgba(255, 252, 244, 0.84) 50%,
+        rgba(var(--accent-cool-rgb), 0.34) 84%,
+        rgba(var(--accent-cool-rgb), 0) 100%
+      );
+      transform: scaleX(0);
+      opacity: 0;
+      transition: transform 1.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.1s ease;
+      pointer-events: none;
+    }
+
+    .optical-rule.top { margin-bottom: 1.05rem; }
+    .optical-rule.bottom { margin-top: 0.45rem; margin-bottom: 1.1rem; }
+
+    .optical-rule::before,
+    .optical-rule::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 4px;
+      height: 4px;
+      background: #fff9eb;
+      box-shadow: 0 0 12px rgba(var(--accent-warm-rgb), 0.96);
+      transform: translateY(-50%) rotate(45deg);
+      opacity: 0.86;
+    }
+    .optical-rule::before { left: 13%; }
+    .optical-rule::after { right: 13%; background: #e8f6ff; box-shadow: 0 0 12px rgba(var(--accent-cool-rgb), 0.92); }
+
+    .optical-rule .rule-core {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 26px;
+      height: 1px;
+      background: #ffffff;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 14px rgba(255, 248, 232, 0.95), 0 0 28px rgba(var(--accent-warm-rgb), 0.65);
+    }
+
+    .optical-rule .rule-progress {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 74%;
+      height: 1px;
+      transform: translate(-50%, -50%) scaleX(0);
+      background: linear-gradient(
+        90deg,
+        rgba(var(--accent-warm-rgb), 0) 0%,
+        rgba(var(--accent-warm-rgb), 0.92) 22%,
+        #ffffff 50%,
+        rgba(var(--accent-cool-rgb), 0.92) 78%,
+        rgba(var(--accent-cool-rgb), 0) 100%
+      );
+      filter: drop-shadow(0 0 8px rgba(var(--accent-warm-rgb), 0.85));
+      opacity: 0;
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease;
+    }
+
+    .stage-ready .optical-rule {
+      transform: scaleX(1);
+      opacity: 0.90;
+    }
+
+    /* Pinpoint optical ignition spark */
+    .ignition-spark {
+      position: absolute;
+      top: 43%;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: radial-gradient(circle, #ffffff 0%, rgba(255, 240, 200, 0.9) 35%, rgba(var(--accent-warm-rgb), 0) 74%);
+      box-shadow: 0 0 36px 8px rgba(255, 242, 210, 0.9), 0 0 80px 18px rgba(var(--accent-cool-rgb), 0.45);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ignition-spark.fire {
+      animation: sparkIgnite 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes sparkIgnite {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.05); }
+      14%  { opacity: 1; transform: translate(-50%, -50%) scale(2.8); }
+      42%  { opacity: 0.65; transform: translate(-50%, -50%) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(0.15); }
+    }
+
+    /* Dual-layer opening horizontal anamorphic laser ignition */
+    .intro-flare {
+      position: absolute;
+      top: 43%;
+      left: 50%;
+      width: min(98vw, 1120px);
+      height: 2px;
+      transform: translate(-50%, -50%) scaleX(0);
+      background: linear-gradient(
+        90deg,
+        rgba(var(--accent-warm-rgb), 0) 0%,
+        rgba(var(--accent-warm-rgb), 0.65) 16%,
+        rgba(255, 255, 252, 1) 50%,
+        rgba(var(--accent-cool-rgb), 0.68) 84%,
+        rgba(var(--accent-cool-rgb), 0) 100%
+      );
+      filter: blur(0.35px) drop-shadow(0 0 28px rgba(255, 234, 190, 0.98));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .intro-flare::after {
+      content: "";
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: -16px;
+      bottom: -16px;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(255, 240, 205, 0.58) 0%,
+        rgba(var(--accent-cool-rgb), 0.22) 48%,
+        rgba(0, 0, 0, 0) 78%
+      );
+      filter: blur(11px);
+    }
+
+    .intro-flare.fire {
+      animation: flareSweep 1.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes flareSweep {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scaleX(0.01) scaleY(4.2); }
+      11%  { opacity: 1; transform: translate(-50%, -50%) scaleX(1.06) scaleY(1.45); }
+      44%  { opacity: 0.62; transform: translate(-50%, -50%) scaleX(1.22) scaleY(0.75); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1.42) scaleY(0.30); }
+    }
+
+    h1#output {
+      position: relative;
+      font-size: clamp(1.10rem, 5.25vw, 3.78rem);
+      font-weight: 500;
+      line-height: 1.18;
+      letter-spacing: -0.022em;
+      white-space: nowrap;
+      pointer-events: auto;
+      user-select: text;
+      cursor: text;
+      padding: 0.28em 0.58em;
+      transform-style: preserve-3d;
+    }
+
+    /* Sculpted obsidian optical backdrop halo for razor-sharp glyph contrast */
+    h1#output::before {
+      content: "";
+      position: absolute;
+      inset: -30% -14%;
+      border-radius: 999px;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(2, 3, 6, 0.78) 0%,
+        rgba(2, 3, 6, 0.38) 46%,
+        rgba(2, 3, 6, 0) 76%
+      );
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* Specular prism sweep beam across typography */
+    .sheen-bar {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      border-radius: 10px;
+    }
+
+    .sheen-bar::after {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -38%;
+      width: 28%;
+      height: 220%;
+      background: linear-gradient(
+        106deg,
+        transparent 0%,
+        rgba(var(--accent-warm-rgb), 0.14) 26%,
+        rgba(255, 254, 250, 0.72) 50%,
+        rgba(var(--accent-cool-rgb), 0.16) 74%,
+        transparent 100%
+      );
+      transform: translateX(-140%) skewX(-22deg);
+      opacity: 0;
+    }
+
+    .sheen-bar.sweep::after {
+      animation: lightSweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes lightSweep {
+      0%   { opacity: 0; transform: translateX(-120%) skewX(-22deg); }
+      16%  { opacity: 1; }
+      80%  { opacity: 0.78; }
+      100% { opacity: 0; transform: translateX(540%) skewX(-22deg); }
+    }
+
+    code {
+      font-family: inherit;
+      display: inline-flex;
+      align-items: baseline;
+      transform-style: preserve-3d;
+    }
+
+    .char {
+      display: inline-block;
+      position: relative;
+      opacity: 0;
+      filter: blur(20px);
+      will-change: transform, opacity, filter;
+      --split: 0px;
+      --glow: 0;
+      --tx: 0px;
+      --ty: 36px;
+      --tz: -120px;
+      --rx: 56deg;
+      --ry: -18deg;
+      --sc: 0.76;
+      transform:
+        translate3d(var(--tx), var(--ty), var(--tz))
+        rotateX(var(--rx))
+        rotateY(var(--ry))
+        scale(var(--sc));
+    }
+
+    /* Optical chromatic dispersion ghosts (persistent lens-edge fringing + dynamic shock split) */
+    .char::before,
+    .char::after {
+      content: attr(data-g);
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: calc(var(--glow) * 0.88);
+      mix-blend-mode: screen;
+    }
+
+    .char::before {
+      color: #74d0ff;
+      transform: translate3d(calc(var(--split) * -1), calc(var(--split) * -0.13), -2px);
+    }
+
+    .char::after {
+      color: #ffbe62;
+      transform: translate3d(var(--split), calc(var(--split) * 0.13), -2px);
+    }
+
+    .char.t-fn {
+      color: #f4f6fa;
+      text-shadow:
+        0 -0.5px 0 rgba(255, 255, 255, 0.42),
+        0 1px 0 rgba(16, 22, 34, 0.85),
+        0 0 18px rgba(var(--accent-cool-rgb), 0.18);
+    }
+    .char.t-punct {
+      color: #a6b4c8;
+      text-shadow:
+        0 -0.5px 0 rgba(230, 240, 255, 0.35),
+        0 1px 0 rgba(10, 14, 22, 0.9);
+    }
+    .char.t-str {
+      color: #fffbf2;
+      text-shadow:
+        0 -0.5px 0 rgba(255, 255, 255, 0.56),
+        0 1px 0 rgba(24, 18, 10, 0.82),
+        0 0 20px rgba(var(--accent-warm-rgb), 0.22);
+    }
+    .char.t-quote {
+      color: #f4d392;
+      text-shadow:
+        0 -0.5px 0 rgba(255, 246, 220, 0.62),
+        0 0 20px rgba(var(--accent-warm-rgb), 0.46);
+    }
+
+    /* The iconic 3rd 'l' in helllo — crystalline heart of the string */
+    .char.t-iconic {
+      color: #fffef9;
+      text-shadow:
+        0 0 34px rgba(252, 214, 144, 0.94),
+        0 0 12px rgba(255, 254, 246, 0.82),
+        0 -0.5px 1px rgba(255, 255, 255, 0.95);
+    }
+
+    .char.t-iconic .iconic-sparkle {
+      position: absolute;
+      left: 50%;
+      top: 10%;
+      width: 1px;
+      height: 1.22em;
+      transform: translate(-50%, -20%);
+      background: linear-gradient(180deg, transparent, rgba(255, 248, 224, 0.92) 46%, rgba(var(--accent-warm-rgb), 0.96) 54%, transparent);
+      opacity: 0.48;
+      pointer-events: none;
+      filter: drop-shadow(0 0 6px rgba(var(--accent-warm-rgb), 0.92));
+      animation: iconicBreath 3.6s ease-in-out infinite;
+    }
+
+    .char.t-iconic .iconic-sparkle::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 32%;
+      width: 0.95em;
+      height: 1px;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(90deg, transparent, rgba(var(--accent-cool-rgb), 0.72) 24%, #ffffff 50%, rgba(var(--accent-warm-rgb), 0.85) 76%, transparent);
+    }
+
+    @keyframes iconicBreath {
+      0%, 100% { opacity: 0.24; transform: translate(-50%, -20%) scale(0.78); }
+      50%      { opacity: 0.84; transform: translate(-50%, -20%) scale(1.14); }
+    }
+
+    /* Live per-character synchronized polished obsidian reflection */
+    .reflection {
+      display: inline-flex;
+      align-items: baseline;
+      margin-top: -0.20em;
+      font-size: clamp(1.10rem, 5.25vw, 3.78rem);
+      font-weight: 500;
+      line-height: 1.18;
+      letter-spacing: -0.022em;
+      white-space: nowrap;
+      color: rgba(252, 236, 206, 0.34);
+      transform: scaleY(-0.54) translateY(-12%);
+      filter: blur(2.1px);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.16) 44%, rgba(0, 0, 0, 0) 82%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.16) 44%, rgba(0, 0, 0, 0) 82%);
+      opacity: 0;
+      transition: opacity 1.35s ease 0.6s;
+      pointer-events: none;
+      user-select: none;
+      will-change: transform, opacity;
+    }
+
+    .stage-ready .reflection { opacity: 0.70; }
+
+    .rchar {
+      display: inline-block;
+      will-change: transform, opacity;
+    }
+
+    .rchar.t-iconic {
+      color: rgba(255, 232, 182, 0.62);
+      text-shadow: 0 0 18px rgba(var(--accent-warm-rgb), 0.65);
+    }
+
+    /* Editorial Introduction Copy for Hello World */
+    .intro-copy {
+      position: relative;
+      max-width: min(90vw, 576px);
+      padding: 0.35rem 0.85rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+      pointer-events: none;
+    }
+
+    .intro-copy::before {
+      content: "";
+      position: absolute;
+      inset: -20% -12%;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(2, 3, 6, 0.68) 0%, rgba(2, 3, 6, 0.30) 54%, rgba(2, 3, 6, 0) 80%);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .intro-lead {
+      font-size: clamp(0.84rem, 2.7vw, 1.06rem);
+      font-weight: 500;
+      line-height: 1.76;
+      letter-spacing: 0.15em;
+      color: rgba(252, 246, 234, 0.96);
+      margin-bottom: 0.55rem;
+      opacity: 0;
+      filter: blur(10px);
+      transform: translate3d(0, 18px, -40px);
+      transition:
+        opacity 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.28s,
+        filter 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.28s,
+        transform 1.45s cubic-bezier(0.16, 1, 0.3, 1) 0.28s,
+        letter-spacing 1.55s cubic-bezier(0.16, 1, 0.3, 1) 0.28s;
+      text-shadow:
+        -0.8px 0 6px rgba(var(--accent-cool-rgb), 0.26),
+        0.8px 0 6px rgba(var(--accent-warm-rgb), 0.30),
+        0 2px 18px rgba(0, 0, 0, 0.94);
+    }
+
+    .intro-desc {
+      font-size: clamp(12px, 2.25vw, 0.84rem);
+      font-weight: 400;
+      line-height: 1.90;
+      letter-spacing: 0.055em;
+      color: var(--muted);
+      opacity: 0;
+      filter: blur(10px);
+      transform: translate3d(0, 22px, -50px);
+      transition:
+        opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.48s,
+        filter 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.48s,
+        transform 1.55s cubic-bezier(0.16, 1, 0.3, 1) 0.48s;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.94);
+    }
+
+    .stage-ready .intro-lead {
+      opacity: 1;
+      filter: blur(0);
+      letter-spacing: 0.085em;
+      transform: translate3d(0, 0, 8px);
+    }
+
+    .stage-ready .intro-desc {
+      opacity: 1;
+      filter: blur(0);
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* Whisper-quiet precision cinema dock */
+    .hud {
+      position: absolute;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 6px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--hairline);
+      backdrop-filter: blur(22px) saturate(135%);
+      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      box-shadow:
+        0 16px 48px rgba(0, 0, 0, 0.72),
+        0 0 0 0.5px rgba(255, 255, 255, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      opacity: 0;
+      transition: opacity 0.6s ease, transform 1.05s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.8s ease;
+      max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      overflow-x: auto;
+      scrollbar-width: none;
+      touch-action: manipulation;
+    }
+
+    .hud::-webkit-scrollbar { display: none; }
+
+    .stage-ready .hud {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .stage-fullscreen .hud { opacity: 0.42; }
+    .stage-fullscreen .hud:hover,
+    .stage-fullscreen .hud:focus-within { opacity: 1; }
+
+    .hud-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(244, 240, 232, 0.66);
+      font-family: inherit;
+      font-size: 11.5px;
+      letter-spacing: 0.065em;
+      padding: 6px 8.5px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition:
+        color 0.22s ease,
+        background-color 0.22s ease,
+        box-shadow 0.25s ease,
+        transform 0.16s ease;
+    }
+
+    .hud-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    .hud-btn:active { transform: scale(0.94); }
+
+    .hud-btn.active {
+      color: #06070c;
+      background: linear-gradient(180deg, #fffbf2 0%, var(--accent-warm) 100%);
+      font-weight: 600;
+      box-shadow: 0 2px 18px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .hud-btn.is-on {
+      color: rgba(var(--accent-warm-rgb), 0.98);
+      background: rgba(var(--accent-warm-rgb), 0.14);
+      box-shadow: inset 0 0 0 1px rgba(var(--accent-warm-rgb), 0.34);
+    }
+
+    .hud-sep {
+      width: 1px;
+      height: 14px;
+      background: rgba(252, 247, 238, 0.16);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .label-long { display: none; }
+
+    @media (min-width: 820px) {
+      .label-long { display: inline; }
+      .hud-btn { padding: 6px 11.5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .char, .eyebrow, .intro-lead, .intro-desc, .vf-meta, .corner {
+        opacity: 1 !important;
+        filter: none !important;
+        transform: none !important;
+      }
+      .intro-flare, .ignition-spark, .sheen-bar, .iconic-sparkle { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" data-scene="0">
+    <canvas id="gl-canvas" class="layer" aria-hidden="true"></canvas>
+    <canvas id="fx-canvas" class="layer" aria-hidden="true"></canvas>
+
+    <div class="vf-layer" aria-hidden="true">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+      <div class="vf-top-notch"></div>
+      <div class="vf-meta left">
+        <span class="vf-dot"></span>
+        <span>GENESIS // 1972</span>
+        <span class="vf-sep">·</span>
+        <span id="vf-scene-name" class="vf-scene-tag">01 MONOLITH</span>
+      </div>
+      <div class="vf-meta right">
+        <span class="vf-hide-sm">14MM T1.4</span>
+        <span class="vf-sep vf-hide-sm">·</span>
+        <span id="vf-pipe-tag">HDR16F · CAS</span>
+        <span class="vf-sep">·</span>
+        <span id="vf-fps-tag">60 FPS</span>
+      </div>
+    </div>
+
+    <main>
+      <div id="typo-rig" class="typo-rig">
+        <p class="eyebrow">GENESIS OF COMPUTATION — 1972</p>
+        <div class="optical-rule top" aria-hidden="true"><span class="rule-core"></span><span id="rule-progress" class="rule-progress"></span></div>
+        <div id="ignition-spark" class="ignition-spark" aria-hidden="true"></div>
+        <div id="intro-flare" class="intro-flare" aria-hidden="true"></div>
+        <h1 id="output" aria-label='print("helllo world")'>
+          <code id="code-chars"></code>
+          <span id="sheen-bar" class="sheen-bar" aria-hidden="true"></span>
+        </h1>
+        <div id="reflection" class="reflection" aria-hidden="true"></div>
+        <div class="optical-rule bottom" aria-hidden="true"><span class="rule-core"></span></div>
+        <section class="intro-copy" aria-label="Hello World の紹介">
+          <p class="intro-lead">すべてのソフトウェアは、この一行の産声から始まる。</p>
+          <p class="intro-desc">
+            1972年、ブライアン・カーニハンによって記された最初の一行「Hello, World!」。
+            それは機械が初めて人間に言葉を返し、静かな画面の向こうに新しい世界が灯る瞬間を象徴する、プログラミングの原点です。
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <nav class="hud" aria-label="シーンとアニメーション操作">
+      <button id="btn-scene-0" class="hud-btn active" type="button" data-scene="0">01<span class="label-long"> MONOLITH</span></button>
+      <button id="btn-scene-1" class="hud-btn" type="button" data-scene="1">02<span class="label-long"> SINGULARITY</span></button>
+      <button id="btn-scene-2" class="hud-btn" type="button" data-scene="2">03<span class="label-long"> CATHEDRAL</span></button>
+      <button id="btn-scene-3" class="hud-btn" type="button" data-scene="3">04<span class="label-long"> CAUSTICS</span></button>
+      <span class="hud-sep" aria-hidden="true"></span>
+      <button id="btn-replay" class="hud-btn" type="button" title="イントロ演出を再生 (R)">REPLAY</button>
+      <button id="btn-copy" class="hud-btn" type="button" title="コードをコピー (C)">COPY</button>
+      <button id="btn-sound" class="hud-btn" type="button" aria-pressed="false" title="アンビエント音響切替 (A)">SOUND</button>
+      <button id="btn-quality" class="hud-btn" type="button" aria-pressed="false" title="解像度モード切替 (Q)">AUTO</button>
+      <button id="btn-full" class="hud-btn" type="button" aria-pressed="false" aria-label="全画面表示切替" title="全画面表示 (F)">FULL</button>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      const TARGET_TEXT = 'print("helllo world")';
+      const SCRAMBLE_GLYPHS = '01|/\\_<>[]{}=*+-:;#§¥∆ΩΨΦ';
+      const SCENE_NAMES = ['01 MONOLITH', '02 SINGULARITY', '03 CATHEDRAL', '04 CAUSTICS'];
+      const SCENE_PALETTES = [
+        { warm: [255, 224, 166], cool: [164, 218, 255], core: [255, 248, 234] },
+        { warm: [255, 184, 112], cool: [152, 206, 255], core: [255, 242, 224] },
+        { warm: [248, 206, 122], cool: [198, 218, 242], core: [255, 246, 222] },
+        { warm: [248, 218, 162], cool: [128, 236, 232], core: [242, 255, 252] }
+      ];
+      const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const stage = document.getElementById('stage');
+      const glCanvas = document.getElementById('gl-canvas');
+      const fxCanvas = document.getElementById('fx-canvas');
+      const typoRig = document.getElementById('typo-rig');
+      const outputEl = document.getElementById('output');
+      const reflectionEl = document.getElementById('reflection');
+      const codeEl = document.getElementById('code-chars');
+      const sparkEl = document.getElementById('ignition-spark');
+      const flareEl = document.getElementById('intro-flare');
+      const sheenEl = document.getElementById('sheen-bar');
+      const ruleProgressEl = document.getElementById('rule-progress');
+      const vfSceneNameEl = document.getElementById('vf-scene-name');
+      const vfPipeTagEl = document.getElementById('vf-pipe-tag');
+      const vfFpsTagEl = document.getElementById('vf-fps-tag');
+      const sceneButtons = Array.from(document.querySelectorAll('[data-scene]'));
+      const btnReplay = document.getElementById('btn-replay');
+      const btnCopy = document.getElementById('btn-copy');
+      const btnSound = document.getElementById('btn-sound');
+      const btnQuality = document.getElementById('btn-quality');
+      const btnFull = document.getElementById('btn-full');
+
+      // ================================================================
+      // 0. PROCEDURAL CINEMATIC WEB AUDIO ENGINE (OPTIONAL, ZERO ASSETS)
+      // ================================================================
+      const sound = {
+        enabled: false,
+        ctx: null,
+        master: null,
+        droneOscs: [],
+        droneGain: null,
+        droneFilter: null
+      };
+
+      const SCENE_CHORDS = [
+        [146.83, 220.00, 293.66, 369.99], // D Lydian (Monolith)
+        [110.00, 164.81, 220.00, 329.63], // A Open Fifth (Singularity)
+        [130.81, 196.00, 246.94, 311.13], // C Minor Maj9 (Cathedral)
+        [185.00, 277.18, 369.99, 466.16]  // F# Major 7 (Caustics)
+      ];
+
+      function initAudio() {
+        if (sound.ctx) return true;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        try {
+          const ctx = new AC();
+          const master = ctx.createGain();
+          master.gain.value = 0.0001;
+          master.connect(ctx.destination);
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 420;
+          filter.Q.value = 1.2;
+
+          const droneGain = ctx.createGain();
+          droneGain.gain.value = 0.14;
+          filter.connect(droneGain);
+          droneGain.connect(master);
+
+          const oscs = SCENE_CHORDS[0].map((freq, idx) => {
+            const osc = ctx.createOscillator();
+            osc.type = idx === 0 ? 'sine' : (idx === 1 ? 'triangle' : 'sine');
+            osc.frequency.value = freq;
+            const g = ctx.createGain();
+            g.gain.value = idx === 0 ? 0.34 : (idx === 1 ? 0.18 : 0.11);
+            osc.connect(g);
+            g.connect(filter);
+            osc.start();
+            return osc;
+          });
+
+          sound.ctx = ctx;
+          sound.master = master;
+          sound.droneOscs = oscs;
+          sound.droneGain = droneGain;
+          sound.droneFilter = filter;
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function toggleSound() {
+        if (!sound.enabled) {
+          if (!initAudio()) return;
+          if (sound.ctx.state === 'suspended') sound.ctx.resume().catch(() => {});
+          sound.enabled = true;
+          const now = sound.ctx.currentTime;
+          sound.master.gain.cancelScheduledValues(now);
+          sound.master.gain.setTargetAtTime(0.32, now, 0.45);
+          retuneAudioScene(activeSceneIdx);
+          playBellPing(587.33, 0.14, 1.4);
+        } else {
+          sound.enabled = false;
+          if (sound.ctx) {
+            const now = sound.ctx.currentTime;
+            sound.master.gain.cancelScheduledValues(now);
+            sound.master.gain.setTargetAtTime(0.0001, now, 0.25);
+          }
+        }
+        btnSound.classList.toggle('is-on', sound.enabled);
+        btnSound.setAttribute('aria-pressed', sound.enabled ? 'true' : 'false');
+        btnSound.textContent = sound.enabled ? 'SOUND ON' : 'SOUND';
+      }
+
+      function retuneAudioScene(idx) {
+        if (!sound.enabled || !sound.ctx) return;
+        const chord = SCENE_CHORDS[idx] || SCENE_CHORDS[0];
+        const now = sound.ctx.currentTime;
+        sound.droneOscs.forEach((osc, i) => {
+          osc.frequency.setTargetAtTime(chord[i], now, 0.55);
+        });
+        sound.droneFilter.frequency.cancelScheduledValues(now);
+        sound.droneFilter.frequency.setValueAtTime(sound.droneFilter.frequency.value, now);
+        sound.droneFilter.frequency.linearRampToValueAtTime(1180, now + 0.18);
+        sound.droneFilter.frequency.exponentialRampToValueAtTime(420, now + 1.6);
+      }
+
+      function playBellPing(freq, amp = 0.08, dur = 0.65) {
+        if (!sound.enabled || !sound.ctx) return;
+        try {
+          const now = sound.ctx.currentTime;
+          const osc = sound.ctx.createOscillator();
+          const gain = sound.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.996, now + dur);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(amp, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(sound.master);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        } catch {}
+      }
+
+      function playShockAudio(boost = 1.0) {
+        if (!sound.enabled || !sound.ctx) return;
+        try {
+          const now = sound.ctx.currentTime;
+          const sub = sound.ctx.createOscillator();
+          const g = sound.ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(108, now);
+          sub.frequency.exponentialRampToValueAtTime(36, now + 0.55);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.24 * Math.min(boost, 1.4), now + 0.018);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+          sub.connect(g);
+          g.connect(sound.master);
+          sub.start(now);
+          sub.stop(now + 0.78);
+          const chord = SCENE_CHORDS[activeSceneIdx] || SCENE_CHORDS[0];
+          playBellPing(chord[3] * 2.0, 0.065 * boost, 1.15);
+        } catch {}
+      }
+
+      btnSound.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleSound();
+      });
+
+      // ================================================================
+      // 1. SMARTPHONE & DESKTOP FULLSCREEN + GYROSCOPE + CLEAN MODE
+      // ================================================================
+      let pseudoFullscreen = false;
+      let gyroEnabled = false;
+      let cleanMode = false;
+      let ultraQuality = false;
+      const gyro = { x: 0, y: 0 };
+
+      function getNativeFullscreenEl() {
+        return (
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          document.mozFullScreenElement ||
+          document.msFullscreenElement ||
+          null
+        );
+      }
+
+      function isFullscreenActive() {
+        return Boolean(getNativeFullscreenEl()) || pseudoFullscreen;
+      }
+
+      function syncFullscreenUI() {
+        const active = isFullscreenActive();
+        stage.classList.toggle('stage-fullscreen', active);
+        btnFull.textContent = active ? 'EXIT' : 'FULL';
+        btnFull.setAttribute('aria-pressed', active ? 'true' : 'false');
+        resize();
+      }
+
+      function requestNativeFullscreen() {
+        const targets = [document.documentElement, stage];
+        for (const target of targets) {
+          const fn =
+            target.requestFullscreen ||
+            target.webkitRequestFullscreen ||
+            target.mozRequestFullScreen ||
+            target.msRequestFullscreen;
+          if (typeof fn === 'function') {
+            try {
+              const res = fn.call(target, { navigationUI: 'hide' });
+              if (res && typeof res.catch === 'function') {
+                res.catch(() => {
+                  pseudoFullscreen = true;
+                  try { window.scrollTo(0, 1); } catch {}
+                  syncFullscreenUI();
+                });
+              }
+              return true;
+            } catch {
+              try { fn.call(target); return true; } catch {}
+            }
+          }
+        }
+        return false;
+      }
+
+      function enterFullscreen() {
+        if (isFullscreenActive()) return;
+        const attemptedNative = requestNativeFullscreen();
+        if (!attemptedNative) {
+          pseudoFullscreen = true;
+          try { window.scrollTo(0, 1); } catch {}
+        }
+        syncFullscreenUI();
+      }
+
+      function exitFullscreen() {
+        const nativeEl = getNativeFullscreenEl();
+        if (nativeEl) {
+          const exitFn =
+            document.exitFullscreen ||
+            document.webkitExitFullscreen ||
+            document.mozCancelFullScreen ||
+            document.msExitFullscreen;
+          if (typeof exitFn === 'function') {
+            try {
+              const res = exitFn.call(document);
+              if (res && typeof res.catch === 'function') res.catch(() => {});
+            } catch {}
+          }
+        }
+        pseudoFullscreen = false;
+        syncFullscreenUI();
+      }
+
+      function toggleFullscreen() {
+        if (isFullscreenActive()) exitFullscreen();
+        else enterFullscreen();
+      }
+
+      function toggleQualityMode() {
+        ultraQuality = !ultraQuality;
+        btnQuality.classList.toggle('is-on', ultraQuality);
+        btnQuality.setAttribute('aria-pressed', ultraQuality ? 'true' : 'false');
+        btnQuality.textContent = ultraQuality ? 'ULTRA' : 'AUTO';
+        renderScale = ultraQuality ? 1.0 : Math.min(renderScale, 1.0);
+        resize();
+        updatePipelineLabel();
+      }
+
+      function tryEnableGyro() {
+        if (gyroEnabled || typeof DeviceOrientationEvent === 'undefined') return;
+        const bind = () => {
+          if (gyroEnabled) return;
+          gyroEnabled = true;
+          window.addEventListener('deviceorientation', (ev) => {
+            if (ev.gamma == null || ev.beta == null) return;
+            gyro.x = Math.max(-1, Math.min(1, ev.gamma / 30));
+            gyro.y = Math.max(-1, Math.min(1, (ev.beta - 45) / 34));
+          }, { passive: true });
+        };
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().then((state) => {
+            if (state === 'granted') bind();
+          }).catch(() => {});
+        } else {
+          bind();
+        }
+      }
+
+      ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach((evt) => {
+        document.addEventListener(evt, () => {
+          if (!getNativeFullscreenEl()) pseudoFullscreen = false;
+          syncFullscreenUI();
+        });
+      });
+
+      btnFull.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFullscreen();
+      });
+
+      btnQuality.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleQualityMode();
+      });
+
+      // ================================================================
+      // 2. DAMPED HARMONIC SPRING TYPOGRAPHY + LIVE SYNCED MIRROR REFLECTION
+      // ================================================================
+      const charSpans = [];
+      const reflSpans = [];
+      const springs = [];
+      const rigSpring = { z: 0, vz: 0, rx: 0, vrx: 0, ry: 0, vry: 0 };
+
+      const midChar = (TARGET_TEXT.length - 1) * 0.5;
+      for (let i = 0; i < TARGET_TEXT.length; i++) {
+        const ch = TARGET_TEXT[i];
+        const displayCh = ch === ' ' ? '\u00A0' : ch;
+        const span = document.createElement('span');
+        span.className = 'char';
+        if (i < 5) span.classList.add('t-fn');
+        else if (ch === '(' || ch === ')') span.classList.add('t-punct');
+        else if (ch === '"') span.classList.add('t-quote');
+        else if (i === 11) span.classList.add('t-str', 't-iconic');
+        else span.classList.add('t-str');
+
+        span.dataset.target = ch;
+        span.dataset.g = displayCh;
+        span.textContent = displayCh;
+
+        if (i === 11) {
+          const spk = document.createElement('span');
+          spk.className = 'iconic-sparkle';
+          spk.setAttribute('aria-hidden', 'true');
+          span.appendChild(spk);
+        }
+
+        codeEl.appendChild(span);
+        charSpans.push(span);
+
+        // Live per-glyph reflection mirror span
+        const rspan = document.createElement('span');
+        rspan.className = i === 11 ? 'rchar t-iconic' : 'rchar';
+        rspan.textContent = displayCh;
+        reflectionEl.appendChild(rspan);
+        reflSpans.push(rspan);
+
+        const edgeNorm = (i - midChar) / midChar;
+        springs.push({
+          edgeNorm,
+          entered: REDUCED_MOTION,
+          opacity: REDUCED_MOTION ? 1 : 0,
+          blur: REDUCED_MOTION ? 0 : 20,
+          y: REDUCED_MOTION ? 0 : 44, vy: 0,
+          z: REDUCED_MOTION ? 0 : -140, vz: 0,
+          rx: REDUCED_MOTION ? 0 : 62, vrx: 0,
+          ry: REDUCED_MOTION ? 0 : -22, vry: 0,
+          sc: REDUCED_MOTION ? 1 : 0.72, vsc: 0,
+          heat: 0,
+          split: 0
+        });
+      }
+
+      function setGlyphChar(idx, glyphChar) {
+        const span = charSpans[idx];
+        const display = glyphChar === ' ' ? '\u00A0' : glyphChar;
+        span.dataset.g = display;
+        if (span.firstChild && span.firstChild.nodeType === 3) {
+          span.firstChild.nodeValue = display;
+        } else {
+          span.insertBefore(document.createTextNode(display), span.firstChild);
+        }
+        reflSpans[idx].textContent = display;
+      }
+
+      let revealRunId = 0;
+      let introStartTime = performance.now();
+      let nextAutoSheen = 7.2;
+      let sceneLabelTimer = null;
+
+      function scrambleSceneLabel(targetLabel) {
+        if (sceneLabelTimer) clearInterval(sceneLabelTimer);
+        let step = 0;
+        const maxSteps = 9;
+        sceneLabelTimer = setInterval(() => {
+          step++;
+          if (step >= maxSteps) {
+            vfSceneNameEl.textContent = targetLabel;
+            clearInterval(sceneLabelTimer);
+            sceneLabelTimer = null;
+            return;
+          }
+          const locked = Math.floor((step / maxSteps) * targetLabel.length);
+          let out = '';
+          for (let i = 0; i < targetLabel.length; i++) {
+            const c = targetLabel[i];
+            if (c === ' ' || i < locked) out += c;
+            else out += SCRAMBLE_GLYPHS[(Math.random() * SCRAMBLE_GLYPHS.length) | 0];
+          }
+          vfSceneNameEl.textContent = out;
+        }, 28);
+      }
+
+      function triggerSheen() {
+        sheenEl.classList.remove('sweep');
+        void sheenEl.offsetWidth;
+        sheenEl.classList.add('sweep');
+      }
+
+      function triggerCharWave(originIdx, strength = 1.0) {
+        const center = originIdx == null ? Math.floor(charSpans.length * 0.5) : originIdx;
+        springs.forEach((sp, i) => {
+          const dist = Math.abs(i - center);
+          setTimeout(() => {
+            const atten = Math.exp(-dist * 0.082) * strength;
+            sp.vy -= 158 * atten;
+            sp.vz += 295 * atten;
+            sp.vrx += 145 * atten;
+            sp.vry += (i < center ? -110 : 110) * atten;
+            sp.vsc += 1.82 * atten;
+            sp.heat = Math.min(1.5, sp.heat + 1.2 * atten);
+            sp.split = Math.min(18, sp.split + 11.5 * atten);
+          }, dist * 22);
+        });
+      }
+
+      let lensDustFlare = 0.0;
+
+      function playIntroSequence(withShock = false) {
+        revealRunId++;
+        const runId = revealRunId;
+        introStartTime = performance.now();
+        taaResetFrames = 4;
+        lensDustFlare = 1.0;
+        stage.classList.remove('stage-ready');
+
+        if (ruleProgressEl) {
+          ruleProgressEl.style.opacity = '0.92';
+          ruleProgressEl.style.transform = 'translate(-50%, -50%) scaleX(0.02)';
+        }
+
+        sparkEl.classList.remove('fire');
+        void sparkEl.offsetWidth;
+        sparkEl.classList.add('fire');
+
+        flareEl.classList.remove('fire');
+        void flareEl.offsetWidth;
+        flareEl.classList.add('fire');
+
+        rigSpring.z = -126;
+        rigSpring.vz = 185;
+
+        if (withShock) {
+          triggerShockwave(0.5, 0.48, 1.32);
+        } else {
+          spawnBurst(stageW * 0.5, stageH * 0.45, 76);
+          spawnShockRing(stageW * 0.5, stageH * 0.45, 1.15);
+          anamorphicFlashes.push({ x: stageW * 0.5, y: stageH * 0.45, life: 1.0, width: stageW * 0.85 });
+        }
+
+        springs.forEach((sp, i) => {
+          sp.entered = REDUCED_MOTION;
+          sp.opacity = REDUCED_MOTION ? 1 : 0;
+          sp.blur = REDUCED_MOTION ? 0 : 20;
+          sp.y = REDUCED_MOTION ? 0 : 48 + (i % 3) * 6;
+          sp.vy = 0;
+          sp.z = REDUCED_MOTION ? 0 : -165;
+          sp.vz = 0;
+          sp.rx = REDUCED_MOTION ? 0 : 68;
+          sp.vrx = 0;
+          sp.ry = REDUCED_MOTION ? 0 : sp.edgeNorm * 38;
+          sp.vry = 0;
+          sp.sc = REDUCED_MOTION ? 1 : 0.68;
+          sp.vsc = 0;
+          sp.heat = 0;
+          sp.split = 18;
+        });
+
+        const pentaScale = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99];
+        let decodedCount = 0;
+        charSpans.forEach((span, idx) => {
+          const target = span.dataset.target;
+          const startDelay = 190 + idx * 36;
+          setTimeout(() => {
+            if (runId !== revealRunId) return;
+            const sp = springs[idx];
+            sp.entered = true;
+            sp.vy = -138;
+            sp.vz = 250;
+            sp.heat = 1.28;
+            sp.split = 14;
+
+            if (target === ' ') {
+              setGlyphChar(idx, ' ');
+              decodedCount++;
+              if (ruleProgressEl) {
+                ruleProgressEl.style.transform = `translate(-50%, -50%) scaleX(${(decodedCount / charSpans.length).toFixed(3)})`;
+              }
+              return;
+            }
+            let step = 0;
+            const totalSteps = 6;
+            const interval = setInterval(() => {
+              if (runId !== revealRunId) { clearInterval(interval); return; }
+              step++;
+              if (step >= totalSteps) {
+                setGlyphChar(idx, target);
+                sp.heat = Math.max(sp.heat, 0.96);
+                decodedCount++;
+                if (ruleProgressEl) {
+                  ruleProgressEl.style.transform = `translate(-50%, -50%) scaleX(${(decodedCount / charSpans.length).toFixed(3)})`;
+                }
+                if (idx % 3 === 0 || idx === 11) {
+                  playBellPing(pentaScale[idx % pentaScale.length] * (idx === 11 ? 2.0 : 1.0), idx === 11 ? 0.08 : 0.032, 0.45);
+                }
+                clearInterval(interval);
+              } else {
+                const g = SCRAMBLE_GLYPHS[(Math.random() * SCRAMBLE_GLYPHS.length) | 0];
+                setGlyphChar(idx, g);
+              }
+            }, 32);
+          }, startDelay);
+        });
+
+        setTimeout(() => {
+          if (runId !== revealRunId) return;
+          triggerSheen();
+          stage.classList.add('stage-ready');
+          if (ruleProgressEl) {
+            ruleProgressEl.style.transform = 'translate(-50%, -50%) scaleX(1)';
+            setTimeout(() => {
+              if (runId === revealRunId && ruleProgressEl) ruleProgressEl.style.opacity = '0';
+            }, 420);
+          }
+        }, 190 + charSpans.length * 36 + 220);
+      }
+
+      // ================================================================
+      // 3. POINTER, TOUCH, SHOCKWAVE, SCENE TRANSITION & KEYBOARD STATE
+      // ================================================================
+      const pointer = {
+        x: 0, y: 0,
+        sx: 0, sy: 0,
+        px: 0, py: 0,
+        spx: 0, spy: 0,
+        vx: 0, vy: 0,
+        speed: 0,
+        inside: false,
+        isTouch: false
+      };
+
+      const shock = { x: 0.5, y: 0.5, start: -10, active: 0 };
+      let activeSceneIdx = 0;
+      let prevSceneIdx = 0;
+      let sceneTransition = 1.0; // 0 -> 1 blend from prevSceneIdx to activeSceneIdx
+      const sceneColor = {
+        warm: [...SCENE_PALETTES[0].warm],
+        cool: [...SCENE_PALETTES[0].cool],
+        core: [...SCENE_PALETTES[0].core]
+      };
+      const rings = [];
+      const trail = [];
+      const anamorphicFlashes = [];
+
+      function spawnShockRing(px, py, boost = 1.0) {
+        const maxR = Math.max(stageW, stageH) * (0.76 + 0.10 * boost);
+        rings.push({ x: px, y: py, r: 8, maxR, life: 1.0, secondary: false });
+        setTimeout(() => {
+          rings.push({ x: px, y: py, r: 4, maxR: maxR * 0.72, life: 0.85, secondary: true });
+        }, 75);
+      }
+
+      function triggerShockwave(nx, ny, boost = 1.0) {
+        shock.x = nx;
+        shock.y = 1.0 - ny;
+        shock.start = elapsedSec;
+        shock.active = boost;
+        lensDustFlare = Math.min(1.2, Math.max(lensDustFlare, 0.78 * boost));
+        const px = nx * stageW;
+        const py = ny * stageH;
+        spawnBurst(px, py, Math.round(58 * boost));
+        spawnShockRing(px, py, boost);
+        anamorphicFlashes.push({ x: px, y: py, life: 0.92 * Math.min(boost, 1.3), width: Math.min(stageW * 0.72, 620) });
+        playShockAudio(boost);
+
+        rigSpring.vz -= 190 * boost;
+        rigSpring.vrx += (ny - 0.5) * 98 * boost;
+        rigSpring.vry += (0.5 - nx) * 115 * boost;
+
+        const stageRect = stage.getBoundingClientRect();
+        let bestIdx = Math.floor(charSpans.length * 0.5);
+        let bestDist = Infinity;
+        for (let i = 0; i < charSpans.length; i++) {
+          const r = charSpans[i].getBoundingClientRect();
+          const d = Math.hypot((stageRect.left + px) - (r.left + r.width * 0.5), (stageRect.top + py) - (r.top + r.height * 0.5));
+          if (d < bestDist) { bestDist = d; bestIdx = i; }
+        }
+        triggerCharWave(bestIdx, boost);
+      }
+
+      function switchScene(idx) {
+        if (idx < 0 || idx > 3 || idx === activeSceneIdx) return;
+        ensureSceneCompiled(idx);
+        prevSceneIdx = activeSceneIdx;
+        activeSceneIdx = idx;
+        sceneTransition = 0.0;
+        taaResetFrames = 3;
+        stage.dataset.scene = String(idx);
+        sceneButtons.forEach((b) => b.classList.toggle('active', Number(b.dataset.scene) === idx));
+        scrambleSceneLabel(SCENE_NAMES[idx]);
+        retuneAudioScene(idx);
+        triggerShockwave(0.5, 0.5, 1.26);
+        triggerSheen();
+      }
+
+      sceneButtons.forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          switchScene(Number(btn.dataset.scene));
+        });
+      });
+
+      btnReplay.addEventListener('click', (e) => {
+        e.stopPropagation();
+        playIntroSequence(true);
+      });
+
+      async function copyCodeText() {
+        try {
+          await navigator.clipboard.writeText(TARGET_TEXT);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = TARGET_TEXT;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        btnCopy.textContent = 'COPIED';
+        btnCopy.classList.add('is-on');
+        triggerCharWave(11, 1.05);
+        triggerSheen();
+        playBellPing(880, 0.08, 0.55);
+        setTimeout(() => {
+          btnCopy.textContent = 'COPY';
+          btnCopy.classList.remove('is-on');
+        }, 1450);
+      }
+
+      btnCopy.addEventListener('click', (e) => {
+        e.stopPropagation();
+        copyCodeText();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const k = e.key.toLowerCase();
+        if (k === '1') switchScene(0);
+        else if (k === '2') switchScene(1);
+        else if (k === '3') switchScene(2);
+        else if (k === '4') switchScene(3);
+        else if (k === 'r') playIntroSequence(true);
+        else if (k === ' ') { e.preventDefault(); triggerShockwave(0.5, 0.5, 1.15); triggerSheen(); }
+        else if (k === 'c') copyCodeText();
+        else if (k === 'f') toggleFullscreen();
+        else if (k === 'a') toggleSound();
+        else if (k === 'q') toggleQualityMode();
+        else if (k === 'h') {
+          cleanMode = !cleanMode;
+          stage.classList.toggle('stage-clean', cleanMode);
+        }
+      });
+
+      function updatePointerFromEvent(e) {
+        const rect = stage.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const rx = (e.clientX - rect.left) / rect.width;
+        const ry = (e.clientY - rect.top) / rect.height;
+        const nx = e.clientX - rect.left;
+        const ny = e.clientY - rect.top;
+        pointer.vx = nx - pointer.px;
+        pointer.vy = ny - pointer.py;
+        pointer.speed = Math.min(48, Math.hypot(pointer.vx, pointer.vy));
+        pointer.x = Math.max(-1, Math.min(1, rx * 2 - 1));
+        pointer.y = Math.max(-1, Math.min(1, -(ry * 2 - 1)));
+        pointer.px = nx;
+        pointer.py = ny;
+        pointer.inside = true;
+        pointer.isTouch = e.pointerType === 'touch';
+
+        trail.push({ x: pointer.px, y: pointer.py, life: 1.0, spd: pointer.speed });
+        if (trail.length > 38) trail.shift();
+        if (Math.random() < 0.42 + Math.min(0.45, pointer.speed * 0.02)) {
+          sparks.push({
+            x: pointer.px + (Math.random() - 0.5) * 6,
+            y: pointer.py + (Math.random() - 0.5) * 6,
+            vx: pointer.vx * 0.08 + (Math.random() - 0.5) * 1.1,
+            vy: pointer.vy * 0.08 - 0.35 - Math.random() * 0.8,
+            life: 0.88,
+            decay: 0.020 + Math.random() * 0.022,
+            size: 0.9 + Math.random() * 1.3,
+            warm: Math.random() > 0.34
+          });
+        }
+      }
+
+      stage.addEventListener('pointermove', updatePointerFromEvent);
+      stage.addEventListener('pointerleave', () => { pointer.x = 0; pointer.y = 0; pointer.inside = false; });
+      stage.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch') { pointer.x = 0; pointer.y = 0; pointer.inside = false; }
+      });
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.hud')) return;
+        updatePointerFromEvent(e);
+        const rect = stage.getBoundingClientRect();
+        triggerShockwave((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height, 1.0);
+        triggerSheen();
+      });
+
+      stage.addEventListener('click', (e) => {
+        if (e.target.closest('.hud')) return;
+        tryEnableGyro();
+        if (!isFullscreenActive() && pointer.isTouch) enterFullscreen();
+      });
+
+      // ================================================================
+      // 4. 9-PASS TRUE 16-BIT HDR + YCoCg TSSAA + CAS + 14MM CINEMA OPTICS ENGINE
+      //
+      //    PASS 1  : Independent Scene Shaders (14mm Curvilinear PBR Raymarching,
+      //              GGX Cook-Torrance Microfacet, Airy Thin-Film, SDF Curvature Rim,
+      //              IGN Golden-Ratio Volumetric God Rays, 2nd-Bounce Mirror Reflections)
+      //    PASS 1.5: Optical Iris Chromatic Crossfade (only active during scene transitions)
+      //    PASS 2  : 16-tap Halton(2,3) YCoCg 3x3 Variance-Clipped TSSAA (4x SSAA perceptual clarity)
+      //    PASS 3  : AMD FidelityFX CAS Adaptive Micro-Contrast Sharpening (zero-ringing razor acutance)
+      //    PASS 4  : Karis-Average Soft-Knee HDR Bright Extract + Wide Anamorphic Horizontal Streak (1/2)
+      //    PASS 5  : Vertical Tight Optical Micro-Bloom (1/2)
+      //    PASS 6  : Quarter-Res Medium Optical Bloom (1/4 H+V)
+      //    PASS 7  : Eighth-Res 35mm Kodak Vision3 Film Halation & Veiling Glare (1/8 H+V)
+      //    PASS 8  : Final Physical 14mm Cinema Optics Composite -> Screen:
+      //              Brown-Conrady Barrel Curvature + Sweet-Spot Protected 9-Wavelength
+      //              Continuous Spectral Dispersion + Peripheral Sagittal/Tangential Astigmatism +
+      //              6-Element Multi-Coated Lens Ghosts + Diffraction Halo Ring +
+      //              Improved ACES Filmic Tone Mapping + cos^4(theta) Falloff +
+      //              Luminance-Weighted 35mm Film Grain + 10-bit Triangular Anti-Banding Dither
+      // ================================================================
+
+      const GLSL_PREC = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+      `;
+
+      const QUAD_VERT_SRC = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      const GLSL_COMMON = `
+        ${GLSL_PREC}
+
+        uniform vec2 uRes;
+        uniform float uTime;
+        uniform vec2 uMouse;
+        uniform vec4 uShock;
+        uniform float uIntro;
+        uniform vec2 uJitter;
+        uniform float uFrame;
+        uniform float uHdrMode;
+
+        mat2 rot(float a) {
+          float s = sin(a), c = cos(a);
+          return mat2(c, -s, s, c);
+        }
+
+        float spow(float x, float e) {
+          return pow(max(x, 0.0001), e);
+        }
+
+        // Jorge Jimenez Interleaved Gradient Noise + Golden-Ratio temporal rotation
+        // Pushes sampling noise into ultra-high blue-noise frequencies for crystal clarity under TSSAA
+        float ign(vec2 p, float frame) {
+          vec2 pf = p + 5.588238 * mod(frame, 64.0);
+          return fract(52.9829189 * fract(dot(pf, vec2(0.06711056, 0.00583715))));
+        }
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(234.34, 435.345));
+          p += dot(p, p + 34.23);
+          return fract(p.x * p.y);
+        }
+
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        float fbm4(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 m = mat2(0.80, -0.60, 0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = m * p * 2.04 + vec2(17.1, 31.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        float fbm6(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 m = mat2(0.80, -0.60, 0.60, 0.80);
+          for (int i = 0; i < 6; i++) {
+            v += a * noise(p);
+            p = m * p * 2.03 + vec2(19.3, 29.1);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        float smin(float a, float b, float k) {
+          float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+          return mix(b, a, h) - k * h * (1.0 - h);
+        }
+
+        float gyroid(vec3 p) {
+          return dot(sin(p), cos(p.yzx));
+        }
+
+        float sdOctahedron(vec3 p, float s) {
+          p = abs(p);
+          return (p.x + p.y + p.z - s) * 0.57735027;
+        }
+
+        float sdTorus(vec3 p, vec2 t) {
+          vec2 q = vec2(length(p.xz) - t.x, p.y);
+          return length(q) - t.y;
+        }
+
+        // Physical GGX Cook-Torrance microfacet specular lobe (sharp specular core + velvety long tail)
+        float evalGGX(vec3 n, vec3 v, vec3 l, float rough) {
+          vec3 h = normalize(v + l);
+          float ndh = max(dot(n, h), 0.0);
+          float ndv = max(dot(n, v), 0.001);
+          float ndl = max(dot(n, l), 0.0);
+          float a = max(rough * rough, 0.002);
+          float a2 = a * a;
+          float dDen = ndh * ndh * (a2 - 1.0) + 1.0;
+          float D = a2 / (3.14159265 * dDen * dDen + 0.0001);
+          float k = (rough + 1.0);
+          k = (k * k) * 0.125;
+          float Gv = ndv / (ndv * (1.0 - k) + k);
+          float Gl = ndl / (ndl * (1.0 - k) + k);
+          return (D * Gv * Gl) / (4.0 * ndv * max(ndl, 0.05) + 0.001) * ndl;
+        }
+
+        // Airy multi-layer optical thin-film interference
+        vec3 thinFilm(float ndv, float thickness) {
+          float opd = thickness * sqrt(max(0.05, 1.0 - 0.56 * (1.0 - ndv * ndv)));
+          vec3 phase = 0.5 + 0.5 * cos(6.28318 * (opd + vec3(0.0, 0.17, 0.35)));
+          vec3 irid = mix(vec3(0.74, 0.92, 1.12), vec3(1.20, 0.89, 0.54), phase.r);
+          irid = mix(irid, vec3(0.92, 0.82, 1.08), phase.b * 0.25);
+          return mix(vec3(0.97, 0.91, 0.80), irid, 0.56);
+        }
+
+        // High-frequency studio IBL with fine architectural light strips for razor micro-reflections
+        vec3 envStudio(vec3 r) {
+          vec3 col = vec3(0.007, 0.009, 0.014);
+          float keyBox = smoothstep(0.36, 0.96, r.y) * smoothstep(0.52, 0.0, abs(r.x - 0.16));
+          col += vec3(1.75, 1.38, 0.92) * keyBox * 1.85;
+          float leftRim = smoothstep(0.54, 0.98, -r.x) * smoothstep(0.48, 0.0, abs(r.y - 0.12));
+          col += vec3(0.84, 1.12, 1.46) * leftRim * 1.60;
+          float rightKick = smoothstep(0.60, 0.98, r.x) * smoothstep(0.42, 0.0, abs(r.y + 0.15));
+          col += vec3(1.48, 0.74, 0.34) * rightKick * 1.26;
+          float horizon = exp(-abs(r.y + 0.025) * 22.0);
+          col += vec3(0.48, 0.50, 0.58) * horizon * 0.54;
+          // Crisp architectural light slats & micro-pinlights give reflections palpable sharpness
+          float slats = smoothstep(0.90, 0.995, sin(r.x * 28.0 + r.z * 9.0)) * smoothstep(0.18, 0.92, r.y);
+          float microSlats = smoothstep(0.95, 0.998, cos(r.z * 42.0 - r.x * 16.0)) * smoothstep(0.35, 0.95, abs(r.x));
+          col += vec3(1.10, 0.96, 0.78) * slats * 0.56 + vec3(0.76, 0.96, 1.24) * microSlats * 0.42;
+          float s1 = spow(max(0.0, dot(r, normalize(vec3(0.34, 0.82, 0.46)))), 140.0);
+          float s2 = spow(max(0.0, dot(r, normalize(vec3(-0.74, 0.48, 0.48)))), 108.0);
+          float s3 = spow(max(0.0, dot(r, normalize(vec3(0.72, -0.18, 0.67)))), 86.0);
+          col += vec3(3.4, 2.75, 1.90) * s1 + vec3(1.65, 2.25, 3.10) * s2 + vec3(2.45, 1.32, 0.62) * s3;
+          return col;
+        }
+
+        // True curvilinear 14mm ultra-wide cinema lens ray generator
+        vec3 ultraWideRay(vec2 uv, vec3 uu, vec3 vv, vec3 ww, float focal, float curveStrength) {
+          float r2 = dot(uv, uv);
+          float breathe = 1.0 + 0.0045 * sin(uTime * 0.52);
+          vec2 lensUv = uv * (1.0 + curveStrength * r2 + curveStrength * 0.42 * r2 * r2);
+          float zProj = focal * breathe * max(0.55, 1.0 - curveStrength * 0.80 * r2);
+          return normalize(lensUv.x * uu + lensUv.y * vv + zProj * ww);
+        }
+
+        vec4 finalizeSceneOutput(vec3 col, vec2 uv, float ringGlow) {
+          col += vec3(2.15, 1.68, 1.08) * ringGlow * 1.12;
+          float flareEnv = exp(-uIntro * 2.45) * 1.75 + ringGlow * 0.66;
+          float anamorphicCore = exp(-abs(uv.y) * 72.0) * exp(-abs(uv.x) * 1.15) * flareEnv;
+          float anamorphicHalo = exp(-abs(uv.y) * 18.0) * exp(-abs(uv.x) * 1.6) * flareEnv * 0.34;
+          col += vec3(2.40, 1.92, 1.24) * anamorphicCore + vec3(1.15, 1.52, 2.10) * anamorphicHalo;
+          col *= mix(0.03, 1.0, smoothstep(0.0, 0.82, uIntro));
+          col = max(col, vec3(0.0));
+          if (uHdrMode < 0.5) {
+            col = col / (1.0 + col * 0.42);
+            col = clamp(col, 0.0, 1.0);
+          }
+          return vec4(col, 1.0);
+        }
+      `;
+
+      // ================================================================
+      // SCENE 0: GYROID-CARVED LIQUID OBSIDIAN SANCTUARY + GIMBAL CORE
+      // ================================================================
+      const FRAG_SCENE_MONOLITH = `
+        ${GLSL_COMMON}
+
+        vec2 mapMonolith(vec3 p) {
+          float t = uTime * 0.46;
+          vec3 q = p;
+          float hover = 0.082 * sin(t * 1.28);
+          q.y -= hover;
+          q.xz *= rot(t * 0.54 + uMouse.x * 0.58);
+          q.xy *= rot(t * 0.28 - uMouse.y * 0.42);
+
+          float ang = atan(q.y, q.x);
+          vec2 tor = vec2(length(q.xy) - 1.16, q.z);
+          tor *= rot(ang * 1.5 + t * 0.80);
+          // 12 primary flutes + 24 fine micro-bevel ridges for crisp grazing specular highlights
+          float flute = 0.052 * sin(ang * 12.0 - t * 2.2) + 0.018 * cos(ang * 24.0 + t * 1.6);
+          float dRing = length(tor * vec2(1.0, 1.44)) - (0.37 + flute);
+
+          // Dual-scale gyroid architectural carving
+          float g1 = gyroid(q * 4.6 + vec3(0.0, t * 0.44, 0.0)) / 4.6;
+          float g2 = gyroid(q * 11.8 - vec3(t * 0.34, 0.0, t * 0.24)) / 11.8;
+          dRing -= abs(g1) * 0.092 + abs(g2) * 0.024;
+
+          float sAge = uTime - uShock.z;
+          if (uShock.w > 0.1 && sAge > 0.0 && sAge < 2.4) {
+            dRing += sin(length(p) * 16.0 - sAge * 17.5) * exp(-sAge * 2.1) * 0.042 * uShock.w;
+          }
+
+          // 5 orbiting celestial orbs with carved equatorial bands
+          vec3 o1 = vec3(cos(t * 1.15) * 1.56, sin(t * 0.82) * 0.72, sin(t * 1.15) * 0.92);
+          vec3 o2 = vec3(sin(t * 0.90 + 2.1) * 1.42, cos(t * 1.05 + 1.2) * 0.94, cos(t * 0.78) * 0.84);
+          vec3 o3 = vec3(cos(t * 0.74 + 4.0) * 1.66, -0.34 + sin(t * 1.25) * 0.56, sin(t * 0.74 + 4.0) * 1.08);
+          vec3 o4 = vec3(sin(t * 1.32 + 5.1) * 1.20, 0.68 * cos(t * 0.92), -0.96 * cos(t * 1.12));
+          vec3 o5 = vec3(uMouse.x * 1.52, uMouse.y * 0.92, 0.62 + 0.24 * sin(t * 1.3));
+
+          float dO1 = length(p - o1) - 0.24 + 0.010 * exp(-abs((p - o1).y) * 24.0);
+          float dO2 = length(p - o2) - 0.21 + 0.009 * exp(-abs((p - o2).y) * 24.0);
+          float dO3 = length(p - o3) - 0.19;
+          float dO4 = length(p - o4) - 0.16;
+          float dO5 = length(p - o5) - 0.21 + 0.010 * exp(-abs((p - o5).y) * 26.0);
+
+          float dSculpt = smin(dRing, dO1, 0.42);
+          dSculpt = smin(dSculpt, dO2, 0.40);
+          dSculpt = smin(dSculpt, dO3, 0.38);
+          dSculpt = smin(dSculpt, dO4, 0.36);
+          dSculpt = smin(dSculpt, dO5, 0.50);
+
+          // Hollow crystalline octahedron prism framing the Genesis Core
+          vec3 cp = p - vec3(0.0, hover, 0.0);
+          cp.xz *= rot(-t * 0.92);
+          cp.yz *= rot(t * 0.60);
+          float dPrism = max(sdOctahedron(cp, 0.54), -(length(cp) - 0.36));
+          dSculpt = min(dSculpt * 0.76, dPrism * 0.90);
+
+          // Dual counter-rotating precision gold gyroscope gimbal rings (mat 4)
+          vec3 gp1 = p - vec3(0.0, hover, 0.0);
+          gp1.xy *= rot(t * 0.78 + 0.4);
+          gp1.yz *= rot(t * 0.46);
+          float gAng1 = atan(gp1.z, gp1.x);
+          float dGim1 = sdTorus(gp1, vec2(0.73, 0.017 + 0.0025 * smoothstep(0.82, 0.98, cos(gAng1 * 36.0))));
+
+          vec3 gp2 = p - vec3(0.0, hover, 0.0);
+          gp2.xz *= rot(-t * 0.64);
+          gp2.xy *= rot(-t * 0.95 + 1.1);
+          float gAng2 = atan(gp2.z, gp2.x);
+          float dGim2 = sdTorus(gp2, vec2(0.62, 0.013 + 0.0020 * smoothstep(0.84, 0.98, cos(gAng2 * 28.0))));
+          float dGimbal = min(dGim1, dGim2);
+
+          // Pulsing incandescent Genesis Core (mat 2)
+          float corePulse = 0.22 + 0.028 * sin(t * 2.8) + 0.016 * gyroid(q * 7.6 - t * 1.25);
+          float dCore = length(p - vec3(0.0, hover, 0.0)) - corePulse;
+
+          // Precision Obsidian Astrolabe Mirror Floor (mat 3)
+          float rad = length(p.xz);
+          float floorWave = 0.009 * sin(p.x * 2.9 + t) * cos(p.z * 2.7 - t * 0.8)
+                          + 0.0035 * sin(rad * 9.5 - t * 2.2) * exp(-rad * 0.35);
+          float dFloor = p.y + 1.66 + floorWave;
+
+          vec2 res = vec2(dSculpt, 1.0);
+          if (dCore < res.x) res = vec2(dCore, 2.0);
+          if (dFloor < res.x) res = vec2(dFloor, 3.0);
+          if (dGimbal < res.x) res = vec2(dGimbal, 4.0);
+          return res;
+        }
+
+        vec3 calcNormalMonolith(vec3 p) {
+          vec2 e = vec2(1.0, -1.0) * 0.0014;
+          vec3 n = normalize(
+            e.xyy * mapMonolith(p + e.xyy).x +
+            e.yyx * mapMonolith(p + e.yyx).x +
+            e.yxy * mapMonolith(p + e.yxy).x +
+            e.xxx * mapMonolith(p + e.xxx).x
+          );
+          // Micro-brushed anisotropic obsidian surface grain
+          float m1 = gyroid(p * 24.0) * 0.014;
+          float m2 = gyroid(p * 58.0 + vec3(3.1, -2.4, 1.7)) * 0.0055;
+          return normalize(n + vec3(m1 + m2, -m1 * 0.45, m1 * 0.78 - m2 * 0.6));
+        }
+
+        // Analytical SDF curvature highlights sharp sculptural ridges like studio macro photography
+        float calcCurvatureMonolith(vec3 p, vec3 n) {
+          float eps = 0.026;
+          float d0 = mapMonolith(p).x;
+          float lap = (
+            mapMonolith(p + vec3(eps, 0.0, 0.0)).x +
+            mapMonolith(p - vec3(eps, 0.0, 0.0)).x +
+            mapMonolith(p + vec3(0.0, eps, 0.0)).x +
+            mapMonolith(p - vec3(0.0, eps, 0.0)).x +
+            mapMonolith(p + vec3(0.0, 0.0, eps)).x +
+            mapMonolith(p - vec3(0.0, 0.0, eps)).x - 6.0 * d0
+          ) / (eps * eps);
+          return clamp(-lap * 0.065, 0.0, 1.0);
+        }
+
+        float calcSoftShadowMonolith(vec3 ro, vec3 rd, float mint, float maxt, float k) {
+          float res = 1.0;
+          float t = mint;
+          for (int i = 0; i < 22; i++) {
+            float h = mapMonolith(ro + rd * t).x;
+            if (h < 0.0009) return 0.04;
+            res = min(res, k * h / max(t, 0.001));
+            t += clamp(h, 0.025, 0.34);
+            if (t > maxt) break;
+          }
+          return clamp(res, 0.04, 1.0);
+        }
+
+        vec3 shadeMonolithHit(vec3 p, vec3 n, vec3 rd, float matId, float isBounce) {
+          vec3 v = -rd;
+          vec3 r = reflect(rd, n);
+          float ndv = max(dot(n, v), 0.0);
+          float fres = spow(1.0 - ndv, 4.2);
+
+          // Mat 2: Incandescent Genesis Core
+          if (matId > 1.5 && matId < 2.5) {
+            float veins = 0.5 + 0.5 * sin(gyroid(p * 16.0 + uTime * 1.6) * 5.0);
+            float fineFil = smoothstep(0.65, 0.98, abs(gyroid(p * 32.0 - uTime * 2.1)));
+            return mix(vec3(2.1, 1.02, 0.32), vec3(4.2, 3.55, 2.55), veins * 0.72 + fineFil * 0.45 + (1.0 - ndv) * 0.58);
+          }
+
+          // Mat 4: Precision 24K Brushed Gold Gyroscope Gimbal Rings
+          if (matId > 3.5) {
+            vec3 lKey = normalize(vec3(0.55, 0.84, 0.56));
+            float ggx = evalGGX(n, v, lKey, 0.14);
+            vec3 env = envStudio(r);
+            vec3 goldBase = vec3(1.24, 0.92, 0.46);
+            return goldBase * (0.28 + env * (0.65 + 1.45 * fres)) + vec3(2.9, 2.35, 1.50) * ggx * 1.85;
+          }
+
+          float ao = 1.0;
+          float curv = 0.0;
+          if (isBounce < 0.5) {
+            ao = 0.0;
+            float sca = 1.0;
+            for (int a = 1; a <= 5; a++) {
+              float hr = 0.036 + 0.115 * float(a) * float(a) * 0.36;
+              float dd = mapMonolith(p + n * hr).x;
+              ao += -(dd - hr) * sca;
+              sca *= 0.72;
+            }
+            ao = clamp(1.0 - 2.45 * ao, 0.08, 1.0);
+            if (matId < 1.5) curv = calcCurvatureMonolith(p, n);
+          }
+
+          // Chromatically dispersed studio IBL reflections
+          vec3 envR = envStudio(normalize(r + n * 0.044 * fres));
+          vec3 envG = envStudio(r);
+          vec3 envB = envStudio(normalize(r - n * 0.044 * fres));
+          vec3 envCol = vec3(envR.r, envG.g, envB.b);
+          vec3 iridescence = thinFilm(ndv, 1.76 + 0.36 * sin(uTime * 0.36 + p.y * 1.65));
+
+          vec3 toCore = -p;
+          float coreDist = max(length(toCore), 0.30);
+          vec3 lCore = toCore / coreDist;
+          float coreAtten = 1.24 / (0.38 + coreDist * coreDist * 0.82);
+          float coreDiff = max(dot(n, lCore), 0.0);
+          float coreSpec = evalGGX(n, v, lCore, 0.20) + evalGGX(n, v, lCore, 0.07) * 0.65;
+
+          vec3 lKey = normalize(vec3(0.55, 0.84, 0.56));
+          float shadow = (isBounce < 0.5) ? calcSoftShadowMonolith(p + n * 0.014, lKey, 0.035, 5.8, 11.5) : 0.86;
+          float keyDiff = max(dot(n, lKey), 0.0) * shadow;
+          // Dual-lobe GGX clearcoat (broad satin + needle-sharp wet clearcoat)
+          float specKey = (evalGGX(n, v, lKey, 0.24) * 0.55 + evalGGX(n, v, lKey, 0.065) * 1.25) * shadow;
+
+          vec3 lRim = normalize(vec3(-0.82, 0.26, 0.50));
+          float specRim = evalGGX(n, v, lRim, 0.16);
+
+          vec3 col;
+          if (matId > 2.5) {
+            // Precision Astrolabe Obsidian Mirror Floor (concentric rings + dashed orbit + 4 cardinal beams + 72 ticks)
+            float rad = length(p.xz);
+            float angF = atan(p.z, p.x);
+            float fineRings = smoothstep(0.976, 1.0, sin(rad * 8.5 - uTime * 0.42));
+            float majorRing = smoothstep(0.985, 1.0, cos(rad * 2.15)) * smoothstep(5.5, 0.8, rad);
+            float dashedOrbit = exp(-abs(rad - 2.25) * 44.0) * smoothstep(0.15, 0.55, sin(angF * 36.0 + uTime * 0.45));
+            float ticks72 = smoothstep(0.988, 1.0, cos(angF * 72.0)) * smoothstep(3.8, 1.2, rad) * smoothstep(0.65, 1.05, rad);
+            float ticks12 = smoothstep(0.992, 1.0, cos(angF * 12.0)) * smoothstep(5.2, 0.9, rad);
+            float cardinal = (exp(-abs(p.x) * 48.0) + exp(-abs(p.z) * 48.0)) * smoothstep(0.6, 1.2, rad) * exp(-rad * 0.34);
+            float pulseRing = exp(-abs(mod(rad - uTime * 0.55, 4.2) - 2.1) * 12.0) * exp(-rad * 0.22);
+            float caust = smoothstep(0.62, 0.98, sin(p.x * 5.2 + sin(p.z * 4.4 + uTime * 0.9)) * cos(p.z * 5.0 - uTime * 0.7)) * exp(-rad * 0.36);
+
+            col = vec3(0.007, 0.009, 0.014) * ao * (0.42 + 0.58 * shadow);
+            col += envCol * (0.14 + 0.84 * fres) * ao * (0.38 + 0.62 * shadow);
+            col += vec3(1.75, 1.15, 0.54) * (coreDiff * 0.38 + coreSpec * 0.88) * coreAtten * (0.32 + 0.68 * shadow);
+            col += vec3(1.15, 0.92, 0.54) * (fineRings * 0.24 + majorRing * 0.42 + dashedOrbit * 0.52 + ticks72 * 0.20 + ticks12 * 0.38) * exp(-rad * 0.20);
+            col += vec3(1.42, 1.14, 0.72) * (cardinal * 0.36 + pulseRing * 0.36 + caust * 0.22 * shadow);
+            col *= exp(-rad * 0.11);
+          } else {
+            // Sculpted Liquid Obsidian with Micro-Circuit Kintsugi Gold Veins, Cavity Core Bleed & Curvature Catchlights
+            float gVein = smoothstep(0.90, 0.992, abs(gyroid(p * 6.2 + uTime * 0.30)));
+            float circuit = smoothstep(0.965, 0.996, abs(sin(p.x * 18.0) * sin(p.y * 18.0 + p.z * 18.0))) * smoothstep(0.25, 0.85, coreAtten);
+            float kintsugiPulse = 0.65 + 0.35 * sin(length(p) * 8.0 - uTime * 2.6);
+            // Warm backlit core glow bleeding through carved gyroid cavities
+            float cavityBleed = spow(1.0 - ao, 1.8) * coreAtten * 0.72;
+
+            col = vec3(0.012, 0.015, 0.021) * (0.28 + 0.72 * ao);
+            col += vec3(0.042, 0.038, 0.034) * keyDiff * ao;
+            col += envCol * iridescence * (0.32 + 1.18 * fres) * ao;
+            col += vec3(1.90, 1.24, 0.58) * (coreDiff * 0.26 + coreSpec * 1.18) * coreAtten;
+            col += vec3(2.15, 1.72, 1.20) * specKey * 1.38;
+            col += vec3(0.92, 1.18, 1.56) * specRim * 1.08;
+            col += vec3(1.85, 1.24, 0.54) * (gVein * 0.48 + circuit * 0.62) * coreAtten * kintsugiPulse;
+            col += vec3(1.75, 0.96, 0.36) * cavityBleed;
+            col += vec3(1.52, 1.24, 0.82) * curv * (0.38 + 0.92 * fres) * ao;
+            col += vec3(1.26, 0.98, 0.60) * spow(1.0 - ndv, 6.2) * 0.66;
+          }
+          return col;
+        }
+
+        void main() {
+          vec2 jitteredCoord = gl_FragCoord.xy + uJitter;
+          vec2 uv = (jitteredCoord - 0.5 * uRes) / min(uRes.x, uRes.y);
+          float aspect = uRes.x / max(uRes.y, 1.0);
+          float portraitPull = 1.0 - smoothstep(0.45, 0.92, aspect);
+          float dither = ign(gl_FragCoord.xy, uFrame);
+
+          float sAge = uTime - uShock.z;
+          float ringGlow = 0.0;
+          if (uShock.w > 0.1 && sAge > 0.0 && sAge < 2.0) {
+            vec2 sCenter = (uShock.xy - 0.5) * vec2(uRes.x / min(uRes.x, uRes.y), uRes.y / min(uRes.x, uRes.y));
+            vec2 diff = uv - sCenter;
+            float dist = length(diff);
+            float radius = sAge * 1.58;
+            float wave = exp(-abs(dist - radius) * 16.0) * exp(-sAge * 1.80) * uShock.w;
+            uv += (diff / max(dist, 0.0001)) * wave * 0.042;
+            ringGlow = wave;
+          }
+
+          float dolly = mix(1.70, 0.0, smoothstep(0.0, 1.35, uIntro));
+          vec3 ro = vec3(uMouse.x * 0.72, 0.08 + uMouse.y * 0.40, 3.04 + portraitPull * 0.88 + dolly);
+          vec3 ta = vec3(0.0, -0.05, 0.0);
+          vec3 ww = normalize(ta - ro);
+          vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+          vec3 vv = cross(uu, ww);
+          vec3 rd = ultraWideRay(uv, uu, vv, ww, 1.06, 0.25);
+
+          float mist = fbm4(uv * 2.4 + vec2(uTime * 0.032, -uTime * 0.024));
+          vec3 bg = vec3(0.006, 0.008, 0.013);
+          bg += vec3(0.32, 0.23, 0.14) * exp(-length(uv - uMouse * 0.12) * 2.05) * (0.42 + 0.54 * mist);
+          bg += vec3(0.09, 0.16, 0.26) * exp(-length(uv + vec2(0.58, -0.22)) * 1.95) * 0.58;
+
+          float t = 0.0;
+          float matId = 0.0;
+          float minCore = 10.0;
+
+          for (int i = 0; i < 96; i++) {
+            vec3 p = ro + rd * t;
+            vec2 h = mapMonolith(p);
+            minCore = min(minCore, length(p));
+            if (h.x < 0.00085) { matId = h.y; break; }
+            if (t > 14.5) break;
+            t += h.x;
+          }
+
+          vec3 col = bg;
+          if (matId > 0.5) {
+            vec3 p = ro + rd * t;
+            vec3 n = calcNormalMonolith(p);
+            col = shadeMonolithHit(p, n, rd, matId, 0.0);
+
+            // Second-bounce mirror reflection raytrace
+            vec3 rDir = reflect(rd, n);
+            vec3 rOrig = p + n * 0.011;
+            float rt = 0.0;
+            float rMat = 0.0;
+            for (int j = 0; j < 40; j++) {
+              vec3 rp = rOrig + rDir * rt;
+              vec2 rh = mapMonolith(rp);
+              if (rh.x < 0.0028) { rMat = rh.y; break; }
+              if (rt > 9.0) break;
+              rt += rh.x;
+            }
+            if (rMat > 0.5) {
+              vec3 rp = rOrig + rDir * rt;
+              vec3 rn = calcNormalMonolith(rp);
+              vec3 bounceCol = shadeMonolithHit(rp, rn, rDir, rMat, 1.0);
+              float distFade = exp(-rt * 0.11);
+              float reflAmt = (matId > 2.5 && matId < 3.5) ? (0.82 * distFade) : (0.54 * distFade);
+              float fMix = clamp(spow(1.0 - max(dot(n, -rd), 0.0), 2.1) + 0.30, 0.0, 0.92);
+              col = mix(col, col + bounceCol * reflAmt, fMix);
+            }
+          }
+
+          // 24-Step IGN-dithered Volumetric God Rays + 3D Suspended Luminous Micro-Dust
+          vec3 spotPos = vec3(1.9, 2.7, -1.1);
+          float maxMarch = (matId > 0.5) ? min(t, 6.8) : 6.8;
+          vec3 vol = vec3(0.0);
+          float stepLen = maxMarch / 24.0;
+          for (int k = 0; k < 24; k++) {
+            float vt = (float(k) + dither) * stepLen;
+            vec3 vp = ro + rd * vt;
+            float fogDens = 0.28 + 0.72 * fbm4(vp.xy * 1.22 + vec2(uTime * 0.072, -uTime * 0.046) + vp.z * 0.26);
+
+            float cDist = length(vp) + 0.20;
+            float coreOcc = smoothstep(-0.04, 0.28, mapMonolith(vp * 0.55).x);
+            vol += vec3(1.62, 1.10, 0.52) * (0.023 / (cDist * cDist)) * fogDens * (0.20 + 0.80 * coreOcc);
+
+            // True 3D spatial gold dust motes illuminated inside the god-ray cone
+            vec3 dustCell = vp * 3.8 + vec3(0.0, -uTime * 0.14, uTime * 0.08);
+            vec3 dFrac = fract(dustCell) - 0.5;
+            float dSeed = hash21(floor(dustCell.xy) + floor(dustCell.z) * 19.3);
+            float mote = exp(-dot(dFrac, dFrac) * 95.0) * step(0.92, dSeed) * coreOcc;
+            vol += vec3(2.4, 1.85, 1.10) * mote * (0.12 / (cDist + 0.45));
+
+            vec3 toSpot = spotPos - vp;
+            float spotDist = length(toSpot);
+            float beam = exp(-abs(vp.x * 0.76 - vp.y * 0.54 + 0.32) * 1.85) * exp(-spotDist * 0.24);
+            float spotOcc = smoothstep(-0.02, 0.30, mapMonolith(vp + normalize(toSpot) * 0.65).x);
+            vol += vec3(0.78, 0.98, 1.28) * beam * fogDens * (0.28 + 0.72 * spotOcc) * 0.021;
+          }
+          col += vol + vec3(1.75, 1.18, 0.58) * exp(-minCore * 3.7) * 0.40;
+
+          gl_FragColor = finalizeSceneOutput(col, uv, ringGlow);
+        }
+      `;
+
+      // ================================================================
+      // SCENE 1: GARGANTUA RELATIVISTIC SINGULARITY (ADAPTIVE RK2 + 4-TIER STARS)
+      // ================================================================
+      const FRAG_SCENE_SINGULARITY = `
+        ${GLSL_COMMON}
+
+        // Physical blackbody star temperature tint (O-type blue-white -> A white -> G gold -> K/M amber)
+        vec3 starBlackbody(float h) {
+          if (h < 0.30) return vec3(0.72, 0.88, 1.35);
+          if (h < 0.65) return vec3(1.06, 1.04, 1.02);
+          return vec3(1.36, 0.96, 0.62);
+        }
+
+        float starLayer(vec2 skyUv, float scale, float thresh, float seed, out float starHash) {
+          vec2 p = skyUv * scale + seed;
+          vec2 id = floor(p);
+          vec2 f = fract(p) - 0.5;
+          vec2 rnd = hash22(id);
+          vec2 offset = (rnd - 0.5) * 0.62;
+          vec2 d = f - offset;
+          float dist = length(d);
+          starHash = hash21(id + seed * 1.7);
+          float exists = step(thresh, starHash);
+          float twinkle = 0.82 + 0.18 * sin(uTime * (2.4 + starHash * 4.5) + starHash * 62.8);
+          float core = exp(-dist * dist * 165.0);
+          float spike = (exp(-abs(d.x) * 52.0) * exp(-abs(d.y) * 9.5) + exp(-abs(d.y) * 52.0) * exp(-abs(d.x) * 9.5))
+                      * smoothstep(thresh + 0.014, 0.998, starHash) * 0.60;
+          return (core + spike) * exists * twinkle;
+        }
+
+        void main() {
+          vec2 jitteredCoord = gl_FragCoord.xy + uJitter;
+          vec2 uv = (jitteredCoord - 0.5 * uRes) / min(uRes.x, uRes.y);
+          float aspect = uRes.x / max(uRes.y, 1.0);
+          float portraitPull = 1.0 - smoothstep(0.45, 0.92, aspect);
+          float dither = ign(gl_FragCoord.xy, uFrame);
+
+          float sAge = uTime - uShock.z;
+          float ringGlow = 0.0;
+          if (uShock.w > 0.1 && sAge > 0.0 && sAge < 2.0) {
+            vec2 sCenter = (uShock.xy - 0.5) * vec2(uRes.x / min(uRes.x, uRes.y), uRes.y / min(uRes.x, uRes.y));
+            vec2 diff = uv - sCenter;
+            float dist = length(diff);
+            float radius = sAge * 1.58;
+            float wave = exp(-abs(dist - radius) * 16.0) * exp(-sAge * 1.80) * uShock.w;
+            uv += (diff / max(dist, 0.0001)) * wave * 0.042;
+            ringGlow = wave;
+          }
+
+          float t = uTime * 0.44;
+          float dolly = mix(1.65, 0.0, smoothstep(0.0, 1.35, uIntro));
+          vec3 ro = vec3(uMouse.x * 0.78, 0.30 + uMouse.y * 0.44, 2.94 + portraitPull * 1.05 + dolly);
+          vec3 ta = vec3(0.0, 0.0, 0.0);
+          vec3 ww = normalize(ta - ro);
+          vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+          vec3 vv = cross(uu, ww);
+          vec3 rd = ultraWideRay(uv, uu, vv, ww, 1.02, 0.24);
+
+          mat2 tilt = rot(0.24 + uMouse.x * 0.14);
+          vec3 p = ro + rd * (dither * 0.055);
+          vec3 dir = rd;
+
+          vec3 acc = vec3(0.0);
+          float trans = 1.0;
+          float minR = 10.0;
+          float captured = 0.0;
+
+          for (int i = 0; i < 112; i++) {
+            float r = length(p);
+            minR = min(minR, r);
+            if (r < 0.495) { captured = 1.0; break; }
+            if (r > 9.8 || trans < 0.015) break;
+
+            // Adaptive step length: ultra-fine precision near photon sphere & accretion disk
+            float stepSize = mix(0.042, 0.068, smoothstep(0.55, 2.6, r));
+
+            vec3 g1 = -p * (0.046 / (r * r * r + 0.014));
+            vec3 midDir = normalize(dir + g1 * stepSize * 4.9);
+            vec3 midP = p + midDir * (stepSize * 0.5);
+            float mr = length(midP);
+            vec3 g2 = -midP * (0.046 / (mr * mr * mr + 0.014));
+            dir = normalize(dir + g2 * stepSize * 9.8);
+
+            vec3 dp = p;
+            dp.xy = tilt * dp.xy;
+            float radial = length(dp.xz);
+
+            float diskH = 0.042 + 0.064 * smoothstep(0.66, 2.65, radial);
+            float diskMask = exp(-abs(dp.y) / diskH) *
+                             smoothstep(0.52, 0.82, radial) *
+                             smoothstep(3.15, 1.02, radial);
+
+            if (diskMask > 0.0025) {
+              float ang = atan(dp.z, dp.x);
+              float kepler = 2.32 / (spow(radial, 1.16) + 0.17);
+              float swirl = ang + t * kepler - radial * 3.55;
+
+              // 3-scale turbulent plasma filaments + dark absorbing dust lanes + ISCO plunging streamers
+              float macroArms = fbm6(vec2(radial * 4.6, swirl * 1.65));
+              float fineFil = fbm4(vec2(radial * 13.8 - t * 2.2, swirl * 4.2 + macroArms * 1.6));
+              float microStrands = noise(vec2(radial * 28.0 + t * 1.4, swirl * 9.5 + fineFil * 2.4));
+              float dustLane = smoothstep(0.32, 0.72, fbm4(vec2(radial * 8.2 + 4.1, swirl * 2.4 - t * 0.6)));
+              float magKnot = spow(smoothstep(0.64, 0.96, fineFil * microStrands), 2.4) * smoothstep(1.9, 0.75, radial);
+              float plunge = smoothstep(0.92, 0.54, radial) * smoothstep(0.55, 0.95, sin(ang * 5.0 - radial * 18.0 + t * 5.5) * 0.5 + 0.5);
+
+              float density = diskMask * (0.30 + 0.95 * macroArms) * (0.48 + 0.65 * fineFil + 0.34 * microStrands + plunge * 0.55);
+
+              vec3 vel = normalize(vec3(-dp.z, 0.0, dp.x) + vec3(0.0001, 0.0, 0.0));
+              float doppRaw = dot(vel, rd);
+              float doppler = clamp(1.0 + doppRaw * 0.82, 0.28, 2.35);
+
+              float heat = clamp((2.58 - radial) / 1.72 + doppRaw * 0.28 + fineFil * 0.14 + magKnot * 0.42 + plunge * 0.22, 0.0, 1.0);
+              vec3 diskCol = mix(
+                vec3(0.72, 0.16, 0.04),
+                mix(vec3(1.38, 0.84, 0.34), vec3(1.75, 1.78, 2.05), smoothstep(0.54, 1.0, heat)),
+                smoothstep(0.0, 0.58, heat)
+              );
+              diskCol += vec3(2.2, 2.1, 2.4) * magKnot * 0.9;
+              float emitMul = mix(0.42, 1.15, dustLane);
+
+              float absorb = exp(-density * (0.32 + 0.55 * (1.0 - dustLane) + 0.42 * smoothstep(1.30, 2.75, radial)) * stepSize * 6.8);
+              acc += trans * diskCol * density * doppler * emitMul * (stepSize * 3.05);
+              trans *= mix(1.0, absorb, 0.68);
+            }
+
+            // Relativistic bipolar helical plasma jets
+            float jetR = length(dp.xz);
+            if (abs(dp.y) > 0.48 && jetR < 0.64) {
+              float jetAng = atan(dp.z, dp.x) + abs(dp.y) * 2.5 - t * 3.8;
+              float jetCore = exp(-jetR * 9.8) * exp(-abs(dp.y) * 0.50);
+              float jetHelix = 0.55 + 0.45 * sin(jetAng * 3.0 + abs(dp.y) * 4.5);
+              float jetFlow = fbm4(vec2(jetAng * 1.5, abs(dp.y) * 2.8 - t * 4.0));
+              acc += trans * vec3(0.76, 1.04, 1.62) * jetCore * jetFlow * jetHelix * 0.075;
+            }
+
+            p += dir * stepSize;
+          }
+
+          vec3 col = vec3(0.004, 0.005, 0.009);
+          if (captured < 0.5) {
+            vec2 skyUv = vec2(atan(dir.z, dir.x), asin(clamp(dir.y, -1.0, 1.0)));
+            float h1, h2, h3, h4;
+            float s1 = starLayer(skyUv, 38.0, 0.946, 0.0, h1);
+            float s2 = starLayer(skyUv, 82.0, 0.962, 13.7, h2);
+            float s3 = starLayer(skyUv, 152.0, 0.972, -7.3, h3);
+            float s4 = starLayer(skyUv, 260.0, 0.980, 29.1, h4);
+            col += starBlackbody(fract(h1 * 37.0)) * s1 * 1.45;
+            col += starBlackbody(fract(h2 * 53.0)) * s2 * 0.92;
+            col += starBlackbody(fract(h3 * 71.0)) * s3 * 0.56;
+            col += starBlackbody(fract(h4 * 89.0)) * s4 * 0.34;
+
+            float neb = fbm6(skyUv * 3.4 + vec2(0.0, t * 0.018));
+            float dustBand = smoothstep(0.28, 0.76, fbm4(skyUv * 6.8 - vec2(1.4, t * 0.01)));
+            col += mix(vec3(0.05, 0.09, 0.18), vec3(0.24, 0.14, 0.07), neb) * spow(neb, 2.0) * (0.45 + 0.55 * dustBand) * 0.85;
+          }
+
+          // Razor-sharp Triple Relativistic Photon Sphere Rings + Gravitationally Lensed Einstein Galaxy Arcs
+          float ringPrimary = exp(-abs(minR - 0.526) * 48.0) * (1.0 - captured * 0.65);
+          float ringSecond  = exp(-abs(minR - 0.502) * 86.0) * (1.0 - captured * 0.78);
+          float ringOuter   = exp(-abs(minR - 0.605) * 24.0) * (1.0 - captured * 0.55);
+          float arcAng = atan(uv.y, uv.x);
+          float einsteinArc = exp(-abs(minR - 0.76) * 34.0) * smoothstep(0.45, 0.96, sin(arcAng * 2.0 + 0.9)) * (1.0 - captured);
+          acc += vec3(2.05, 1.50, 0.88) * ringPrimary * 1.38
+               + vec3(2.65, 2.50, 2.35) * ringSecond * 0.88
+               + vec3(0.88, 1.22, 1.72) * ringOuter * 0.40
+               + vec3(0.95, 1.24, 1.65) * einsteinArc * 0.46;
+          acc += vec3(0.52, 0.32, 0.15) * exp(-max(minR - 0.495, 0.0) * 2.3) * 0.28;
+
+          col = col * trans + acc;
+          gl_FragColor = finalizeSceneOutput(col, uv, ringGlow);
+        }
+      `;
+
+      // ================================================================
+      // SCENE 2: INFINITE OBSIDIAN & GOLD COMPUTATION CATHEDRAL VAULT
+      // ================================================================
+      const FRAG_SCENE_CATHEDRAL = `
+        ${GLSL_COMMON}
+
+        vec2 mapCathedral(vec3 p) {
+          float zCell = 3.2;
+          vec3 q = p;
+          float id = floor(q.z / zCell);
+          q.z = mod(q.z, zCell) - 0.5 * zCell;
+
+          vec3 a = vec3(abs(q.x), q.y, q.z);
+          float pAng = atan(a.z, a.x - 1.96);
+          float pillar = max(length(a.xz - vec2(1.96, 0.0)) - 0.43, abs(q.y) - 3.4);
+          // 16 fine classical flutes + stepped capital molding + double plinth
+          pillar -= 0.015 * cos(pAng * 16.0);
+          pillar -= 0.026 * sin(a.y * 12.0) * smoothstep(0.52, 0.0, abs(a.z));
+          float plinth1 = max(max(abs(a.x - 1.96) - 0.56, abs(a.z) - 0.56), abs(q.y + 1.30) - 0.20);
+          float plinth2 = max(max(abs(a.x - 1.96) - 0.64, abs(a.z) - 0.64), abs(q.y + 1.44) - 0.07);
+          float capital = max(max(abs(a.x - 1.96) - 0.58, abs(a.z) - 0.58), abs(q.y - 1.06) - 0.14);
+          pillar = smin(pillar, min(min(plinth1, plinth2), capital), 0.10);
+
+          // Ribbed gothic vault arches + central keystone
+          float archR = length(vec2(q.x, q.y - 1.12)) - 1.98;
+          float archMain = max(abs(archR) - 0.22, abs(q.z) - 0.28);
+          float archRib = max(abs(archR + 0.16) - 0.065, abs(q.z) - 0.42);
+          float dStone = smin(pillar, min(archMain, archRib), 0.18);
+
+          // Mirror obsidian nave floor with subtle micro-undulation
+          float dFloor = p.y + 1.48 + 0.003 * sin(p.x * 4.2 + uTime * 0.45) * cos(p.z * 3.1);
+
+          // Triple precision gold armillary spheres suspended along the infinite nave
+          float bob = 0.14 + 0.13 * sin(uTime * 0.90 + id * 1.3);
+          vec3 rp1 = q - vec3(0.0, bob, 0.0);
+          rp1.xz *= rot(uTime * 0.35 + id * 0.65);
+          float dRing1 = length(vec2(length(rp1.xy) - 1.05, rp1.z)) - 0.032;
+
+          vec3 rp2 = q - vec3(0.0, bob, 0.0);
+          rp2.yz *= rot(-uTime * 0.52 + id * 1.1);
+          rp2.xz *= rot(0.65);
+          float dRing2 = length(vec2(length(rp2.xy) - 0.74, rp2.z)) - 0.020;
+
+          vec3 rp3 = q - vec3(0.0, bob, 0.0);
+          rp3.xy *= rot(uTime * 0.74 - id * 0.9);
+          rp3.yz *= rot(1.05);
+          float dRing3 = length(vec2(length(rp3.xy) - 0.46, rp3.z)) - 0.012;
+
+          // Gold inlay collar rings around each column capital
+          float dCollar = max(abs(length(a.xz - vec2(1.96, 0.0)) - 0.445) - 0.015, abs(q.y - 0.90) - 0.032);
+          float dGold = min(min(min(dRing1, dRing2), dRing3), dCollar);
+
+          vec2 res = vec2(dStone, 1.0);
+          if (dFloor < res.x) res = vec2(dFloor, 2.0);
+          if (dGold < res.x) res = vec2(dGold, 3.0);
+          return res;
+        }
+
+        vec3 calcNormalCathedral(vec3 p) {
+          vec2 e = vec2(1.0, -1.0) * 0.0020;
+          vec3 n = normalize(
+            e.xyy * mapCathedral(p + e.xyy).x +
+            e.yyx * mapCathedral(p + e.yyx).x +
+            e.yxy * mapCathedral(p + e.yxy).x +
+            e.xxx * mapCathedral(p + e.xxx).x
+          );
+          float stoneMicro = gyroid(p * 26.0) * 0.011;
+          return normalize(n + vec3(stoneMicro, -stoneMicro * 0.5, stoneMicro * 0.7));
+        }
+
+        float calcCurvatureCathedral(vec3 p) {
+          float eps = 0.032;
+          float d0 = mapCathedral(p).x;
+          float lap = (
+            mapCathedral(p + vec3(eps, 0.0, 0.0)).x +
+            mapCathedral(p - vec3(eps, 0.0, 0.0)).x +
+            mapCathedral(p + vec3(0.0, eps, 0.0)).x +
+            mapCathedral(p - vec3(0.0, eps, 0.0)).x +
+            mapCathedral(p + vec3(0.0, 0.0, eps)).x +
+            mapCathedral(p - vec3(0.0, 0.0, eps)).x - 6.0 * d0
+          ) / (eps * eps);
+          return clamp(-lap * 0.055, 0.0, 1.0);
+        }
+
+        vec3 shadeCathedralHit(vec3 p, vec3 n, vec3 rd, float matId, float isBounce) {
+          vec3 v = -rd;
+          vec3 r = reflect(rd, n);
+          float ndv = max(dot(n, v), 0.0);
+          float fres = spow(1.0 - ndv, 4.0);
+
+          if (matId > 2.5) {
+            float glint = 0.78 + 0.22 * sin(p.z * 6.0 + uTime * 3.0);
+            return vec3(3.1, 2.28, 1.24) * glint;
+          }
+
+          float ao = 1.0;
+          float curv = 0.0;
+          if (isBounce < 0.5) {
+            ao = clamp(mapCathedral(p + n * 0.10).x / 0.10, 0.10, 1.0) * 0.45
+               + clamp(mapCathedral(p + n * 0.34).x / 0.34, 0.10, 1.0) * 0.55;
+            if (matId < 1.5) curv = calcCurvatureCathedral(p);
+          }
+
+          vec3 env = envStudio(r);
+          float bayZ = (floor(p.z / 3.2) + 0.5) * 3.2;
+          vec3 toL = vec3(0.0, 0.18, bayZ) - p;
+          float lDist = max(length(toL), 0.32);
+          vec3 lDir = toL / lDist;
+          float atten = 1.95 / (0.34 + lDist * lDist * 0.40);
+          float diff = max(dot(n, lDir), 0.0);
+          float spec = evalGGX(n, v, lDir, (matId > 1.5) ? 0.11 : 0.22);
+
+          vec3 base = (matId > 1.5) ? vec3(0.009, 0.011, 0.016) : vec3(0.017, 0.019, 0.026);
+          vec3 col = base * ao;
+          col += env * ((matId > 1.5) ? (0.18 + 0.94 * fres) : (0.14 + 0.66 * fres)) * ao;
+          col += vec3(1.80, 1.26, 0.62) * (diff * 0.44 + spec * 1.48) * atten;
+
+          if (matId > 1.5 && matId < 2.5) {
+            // Marble floor tiling + golden data-stream nave aisle pulse + binary micro-packets
+            float tileX = smoothstep(0.976, 1.0, abs(sin(p.x * 2.0)));
+            float tileZ = smoothstep(0.980, 1.0, abs(sin(p.z * 0.9817)));
+            float centerLine = exp(-abs(abs(p.x) - 0.52) * 42.0);
+            float dataPulse = exp(-abs(fract(p.z * 0.22 + uTime * 0.42) - 0.5) * 14.0);
+            float packetBit = step(0.55, hash21(vec2(floor(p.z * 3.5 + uTime * 3.2), step(0.0, p.x)))) * exp(-abs(abs(p.x) - 0.34) * 52.0);
+            float vein = smoothstep(0.76, 0.98, fbm4(p.xz * 2.8 + vec2(sin(p.z), cos(p.x))));
+            col += vec3(1.32, 1.02, 0.56) * (tileX + tileZ) * 0.26 * (0.65 + 0.35 * sin(p.z * 0.8 + uTime * 2.2)) * atten;
+            col += vec3(1.95, 1.48, 0.82) * centerLine * (0.28 + 1.15 * dataPulse) * atten;
+            col += vec3(1.65, 1.92, 2.35) * packetBit * 0.45 * atten;
+            col += vec3(0.32, 0.30, 0.28) * vein * 0.14 * ao;
+          } else {
+            // Binary engraved computational frieze + sharp SDF curvature gold catchlights on flutes & ribs
+            float frieze = smoothstep(0.978, 1.0, sin(p.y * 5.0)) * smoothstep(0.45, 0.0, abs(mod(p.z, 3.2) - 1.6));
+            float bitCode = step(0.52, hash21(floor(vec2(p.y * 14.0, p.z * 5.0))))
+                          * smoothstep(0.92, 1.0, sin(p.y * 14.0 * 3.14159))
+                          * smoothstep(0.28, 0.0, abs(mod(p.z, 3.2) - 1.6))
+                          * smoothstep(1.2, 0.0, abs(p.y + 0.25));
+            // Luminous oculus skylight slot at the apex of each vaulted arch
+            float oculus = smoothstep(2.65, 3.05, p.y) * exp(-abs(p.x) * 4.5) * exp(-abs(mod(p.z + 1.6, 3.2) - 1.6) * 3.2);
+            col += vec3(1.30, 0.94, 0.48) * frieze * 0.38 * atten;
+            col += vec3(1.55, 1.16, 0.62) * bitCode * 0.42 * atten;
+            col += vec3(1.58, 1.24, 0.78) * curv * (0.35 + 0.85 * fres) * atten;
+            col += vec3(2.40, 1.88, 1.22) * oculus * 1.15;
+          }
+          return col;
+        }
+
+        void main() {
+          vec2 jitteredCoord = gl_FragCoord.xy + uJitter;
+          vec2 uv = (jitteredCoord - 0.5 * uRes) / min(uRes.x, uRes.y);
+          float dither = ign(gl_FragCoord.xy, uFrame);
+
+          float sAge = uTime - uShock.z;
+          float ringGlow = 0.0;
+          if (uShock.w > 0.1 && sAge > 0.0 && sAge < 2.0) {
+            vec2 sCenter = (uShock.xy - 0.5) * vec2(uRes.x / min(uRes.x, uRes.y), uRes.y / min(uRes.x, uRes.y));
+            vec2 diff = uv - sCenter;
+            float dist = length(diff);
+            float radius = sAge * 1.58;
+            float wave = exp(-abs(dist - radius) * 16.0) * exp(-sAge * 1.80) * uShock.w;
+            uv += (diff / max(dist, 0.0001)) * wave * 0.042;
+            ringGlow = wave;
+          }
+
+          float fwd = -uTime * 1.32;
+          vec3 ro = vec3(uMouse.x * 0.72, -0.05 + uMouse.y * 0.44, fwd);
+          vec3 ta = vec3(uMouse.x * 0.20, -0.08 + uMouse.y * 0.14, fwd - 4.2);
+          vec3 ww = normalize(ta - ro);
+          vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+          vec3 vv = cross(uu, ww);
+          vec2 bankUv = rot(-uMouse.x * 0.095) * uv;
+          vec3 rd = ultraWideRay(bankUv, uu, vv, ww, 0.92, 0.31);
+
+          float t = 0.0;
+          float matId = 0.0;
+          float goldGlow = 0.0;
+
+          for (int i = 0; i < 98; i++) {
+            vec3 p = ro + rd * t;
+            vec2 h = mapCathedral(p);
+            if (h.y > 2.5) goldGlow += 0.014 / (abs(h.x) + 0.028);
+            if (h.x < 0.0015) { matId = h.y; break; }
+            if (t > 35.0) break;
+            t += h.x * 0.85;
+          }
+
+          vec3 fogCol = vec3(0.010, 0.012, 0.019) + vec3(0.38, 0.27, 0.16) * exp(-length(uv) * 2.05) * 0.56;
+          vec3 col = fogCol;
+
+          if (matId > 0.5) {
+            vec3 p = ro + rd * t;
+            vec3 n = calcNormalCathedral(p);
+            col = shadeCathedralHit(p, n, rd, matId, 0.0);
+
+            if (matId > 1.5 && matId < 2.5) {
+              vec3 rDir = reflect(rd, n);
+              vec3 rOrig = p + n * 0.014;
+              float rt = 0.0;
+              float rMat = 0.0;
+              for (int j = 0; j < 34; j++) {
+                vec3 rp = rOrig + rDir * rt;
+                vec2 rh = mapCathedral(rp);
+                if (rh.x < 0.0042) { rMat = rh.y; break; }
+                if (rt > 16.0) break;
+                rt += rh.x * 0.88;
+              }
+              if (rMat > 0.5) {
+                vec3 rp = rOrig + rDir * rt;
+                vec3 rn = calcNormalCathedral(rp);
+                vec3 bCol = shadeCathedralHit(rp, rn, rDir, rMat, 1.0);
+                col += bCol * 0.68 * exp(-rt * rt * 0.010);
+              }
+            }
+            col = mix(col, fogCol, clamp(1.0 - exp(-t * t * 0.0054), 0.0, 1.0));
+          }
+
+          // 22-Step IGN-dithered crepuscular sanctuary god rays
+          float shaftMax = min(t, 16.5);
+          vec3 shafts = vec3(0.0);
+          for (int k = 0; k < 22; k++) {
+            float st = (float(k) + dither) * (shaftMax / 22.0);
+            vec3 sp = ro + rd * st;
+            float slit = exp(-abs(mod(sp.z + 1.6, 3.2) - 1.6) * 2.7) * exp(-abs(sp.x - sp.y * 0.22) * 0.72);
+            float haze = 0.34 + 0.66 * fbm4(sp.xz * 0.58 + vec2(0.0, uTime * 0.16));
+            shafts += vec3(1.28, 1.00, 0.64) * slit * haze * 0.022;
+          }
+          col += shafts + vec3(1.64, 1.12, 0.54) * clamp(goldGlow, 0.0, 2.5) * 0.27;
+
+          gl_FragColor = finalizeSceneOutput(col, uv, ringGlow);
+        }
+      `;
+
+      // ================================================================
+      // SCENE 3: LIQUID TITANIUM & PRISMATIC DIAMOND OCEAN (CAPILLARY RIPPLES + RGB CAUSTICS)
+      // ================================================================
+      const FRAG_SCENE_CAUSTICS = `
+        ${GLSL_COMMON}
+
+        float voronoiCaustic(vec2 p, float t) {
+          vec2 n = floor(p);
+          vec2 f = fract(p);
+          float md1 = 8.0;
+          float md2 = 8.0;
+          for (int j = -1; j <= 1; j++) {
+            for (int i = -1; i <= 1; i++) {
+              vec2 g = vec2(float(i), float(j));
+              vec2 o = hash22(n + g);
+              o = 0.5 + 0.44 * sin(t * 1.15 + 6.2831 * o);
+              vec2 r = g + o - f;
+              float d = dot(r, r);
+              if (d < md1) {
+                md2 = md1;
+                md1 = d;
+              } else if (d < md2) {
+                md2 = d;
+              }
+            }
+          }
+          float edge = sqrt(md2) - sqrt(md1);
+          return spow(1.0 - smoothstep(0.0, 0.23, edge), 3.4);
+        }
+
+        // Macro + meso Gerstner-inspired multi-directional ocean spectrum
+        float waveH(vec2 p) {
+          float t = uTime * 0.62;
+          float h = 0.0;
+          h += sin(p.x * 1.15 + t * 1.12 + cos(p.y * 0.80 - t * 0.56)) * 0.23;
+          h += cos(p.y * 1.60 - t * 0.96 + sin(p.x * 1.08 + t * 0.42)) * 0.16;
+          vec2 q = rot(0.68) * p;
+          h += sin(q.x * 2.85 - t * 1.65) * cos(q.y * 2.35 + t * 1.22) * 0.075;
+          vec2 q2 = rot(-0.92) * p;
+          h += sin(q2.x * 5.6 + t * 2.5 + cos(q2.y * 4.4)) * 0.025;
+          vec2 q3 = rot(1.24) * p;
+          h += sin(q3.x * 9.8 - t * 3.4) * 0.008;
+          h += (fbm4(p * 0.78 + vec2(t * 0.24, -t * 0.20)) - 0.5) * 0.25;
+
+          float md = length(p - vec2(uMouse.x * 2.8, -1.6 - uMouse.y * 1.5));
+          h += sin(md * 5.8 - t * 4.4) * exp(-md * 0.65) * 0.10;
+
+          float sAge = uTime - uShock.z;
+          if (uShock.w > 0.1 && sAge > 0.0 && sAge < 2.9) {
+            float sd = length(p - vec2(0.0, -1.5));
+            h += sin(sd * 8.2 - sAge * 14.5) * exp(-abs(sd - sAge * 2.5) * 1.55) * exp(-sAge * 0.95) * 0.24 * uShock.w;
+          }
+          return h;
+        }
+
+        // High-frequency analytic capillary ripples evaluated at hit point for needle-sharp diamond glints
+        float waveDetailH(vec2 p, float dist) {
+          float fade = exp(-dist * 0.085);
+          float t = uTime * 1.15;
+          vec2 r1 = rot(0.42) * p;
+          vec2 r2 = rot(-1.18) * p;
+          float d = 0.0;
+          d += sin(r1.x * 15.5 + t * 2.6 + cos(r1.y * 12.2 - t * 1.8)) * 0.0046;
+          d += cos(r2.x * 24.0 - t * 3.4 + sin(r2.y * 21.5 + t * 2.2)) * 0.0024;
+          d += (noise(p * 18.0 + vec2(t * 0.7, -t * 0.5)) - 0.5) * 0.0042;
+          return waveH(p) + d * fade;
+        }
+
+        void main() {
+          vec2 jitteredCoord = gl_FragCoord.xy + uJitter;
+          vec2 uv = (jitteredCoord - 0.5 * uRes) / min(uRes.x, uRes.y);
+
+          float sAge = uTime - uShock.z;
+          float ringGlow = 0.0;
+          if (uShock.w > 0.1 && sAge > 0.0 && sAge < 2.0) {
+            vec2 sCenter = (uShock.xy - 0.5) * vec2(uRes.x / min(uRes.x, uRes.y), uRes.y / min(uRes.x, uRes.y));
+            vec2 diff = uv - sCenter;
+            float dist = length(diff);
+            float radius = sAge * 1.58;
+            float wave = exp(-abs(dist - radius) * 16.0) * exp(-sAge * 1.80) * uShock.w;
+            uv += (diff / max(dist, 0.0001)) * wave * 0.042;
+            ringGlow = wave;
+          }
+
+          vec3 ro = vec3(uMouse.x * 0.78, 1.38 + uMouse.y * 0.30, 3.15);
+          vec3 ta = vec3(0.0, -0.35, -1.9);
+          vec3 ww = normalize(ta - ro);
+          vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+          vec3 vv = cross(uu, ww);
+          vec3 rd = ultraWideRay(uv, uu, vv, ww, 0.96, 0.28);
+
+          // Lunar sky with cirrus silver-lining, physical Mie iridescent lunar corona, 22-deg halo & sharp stars
+          vec2 sunUv = vec2(0.04, 0.24);
+          vec2 toSun = uv - sunUv;
+          float sunDist = length(toSun);
+          float sunAng = atan(toSun.y, toSun.x);
+          float clouds = fbm6(vec2(uv.x * 2.6 + uTime * 0.028, uv.y * 5.4));
+          float cloudRim = smoothstep(0.42, 0.72, clouds) * exp(-sunDist * 2.1);
+          float godRays = (0.5 + 0.5 * sin(sunAng * 14.0 + uTime * 0.24)) * exp(-sunDist * 2.4) * smoothstep(0.02, 0.45, uv.y);
+
+          float horizonGlow = exp(-abs(rd.y - 0.028) * 8.2);
+          float horizonBand = exp(-abs(rd.y - 0.008) * 78.0) * (0.55 + 0.45 * sin(uv.x * 26.0 + uTime * 1.4));
+          float moonCore = smoothstep(0.048, 0.018, sunDist);
+          float moonGlow = exp(-sunDist * 6.4);
+          float iceHalo22 = exp(-abs(sunDist - 0.28) * 28.0) * smoothstep(-0.02, 0.25, uv.y);
+          // Physical Mie-diffraction pearlescent lunar corona rings through thin clouds
+          vec3 coronaPhase = 0.5 + 0.5 * cos(sunDist * 42.0 - vec3(0.0, 1.15, 2.35));
+          vec3 lunarCorona = coronaPhase * exp(-abs(sunDist - 0.105) * 24.0) * (0.35 + 0.65 * clouds) * 0.34;
+
+          vec3 sky = vec3(0.007, 0.010, 0.016);
+          sky += vec3(0.46, 0.34, 0.21) * horizonGlow * (0.54 + 0.46 * clouds);
+          sky += vec3(1.65, 1.38, 0.96) * horizonBand * 0.32;
+          sky += vec3(2.45, 2.08, 1.56) * moonCore * 1.45 + vec3(1.85, 1.48, 1.02) * moonGlow * 0.90;
+          sky += lunarCorona;
+          sky += vec3(1.22, 1.18, 1.32) * iceHalo22 * 0.22;
+          sky += vec3(1.32, 1.06, 0.74) * cloudRim * 0.48;
+          sky += vec3(1.15, 0.88, 0.56) * godRays * (0.4 + 0.6 * clouds) * 0.42;
+          sky += vec3(0.14, 0.24, 0.36) * exp(-length(uv - vec2(-0.56, 0.28)) * 2.1) * 0.60;
+
+          // Subtle crisp upper sky stars
+          vec2 sCell = floor(uv * 110.0);
+          vec2 sFrac = fract(uv * 110.0) - 0.5;
+          float sRnd = hash21(sCell);
+          float skyStar = exp(-dot(sFrac, sFrac) * 140.0) * step(0.974, sRnd) * smoothstep(0.08, 0.42, uv.y) * (1.0 - clouds * 0.8);
+          sky += vec3(0.92, 0.98, 1.15) * skyStar * 0.95;
+
+          float t = 0.24;
+          float hit = 0.0;
+          for (int i = 0; i < 88; i++) {
+            vec3 p = ro + rd * t;
+            float d = p.y - waveH(p.xz);
+            if (d < 0.0028) { hit = 1.0; break; }
+            if (t > 25.0) break;
+            t += d * 0.58;
+          }
+
+          vec3 col = sky;
+          if (hit > 0.5) {
+            vec3 p = ro + rd * t;
+            float e = 0.016;
+            float hc = waveDetailH(p.xz, t);
+            vec3 n = normalize(vec3(
+              hc - waveDetailH(p.xz + vec2(e, 0.0), t),
+              e * 1.38,
+              hc - waveDetailH(p.xz + vec2(0.0, e), t)
+            ));
+            vec3 v = -rd;
+            vec3 r = reflect(rd, n);
+            float ndv = max(dot(n, v), 0.0);
+            float fres = spow(1.0 - ndv, 4.2);
+
+            vec3 envR = envStudio(normalize(r + vec3(0.036, 0.0, 0.0)));
+            vec3 envG = envStudio(r);
+            vec3 envB = envStudio(normalize(r - vec3(0.036, 0.0, 0.0)));
+            vec3 refl = vec3(envR.r, envG.g, envB.b) * thinFilm(ndv, 1.48);
+
+            // Chromatically dispersed RGB prismatic Voronoi caustics
+            vec2 cUv1 = p.xz * 1.36 + vec2(uTime * 0.22, -uTime * 0.16);
+            vec2 cUv2 = p.xz * 2.48 - vec2(uTime * 0.18, uTime * 0.26);
+            float cR = voronoiCaustic(cUv1 + vec2(0.032, 0.014), uTime) * 0.72 + voronoiCaustic(cUv2 + vec2(0.024, 0.0), uTime * 1.3) * 0.48;
+            float cG = voronoiCaustic(cUv1, uTime) * 0.72 + voronoiCaustic(cUv2, uTime * 1.3) * 0.48;
+            float cB = voronoiCaustic(cUv1 - vec2(0.032, 0.014), uTime) * 0.72 + voronoiCaustic(cUv2 - vec2(0.024, 0.0), uTime * 1.3) * 0.48;
+            vec3 causticRgb = vec3(cR * 1.88, cG * 1.40, cB * 0.96);
+
+            float crest = smoothstep(-0.04, 0.34, hc);
+            // Delicate micro-foam filigree on high turbulent crests
+            float foam = smoothstep(0.24, 0.42, hc) * smoothstep(0.45, 0.82, fbm4(p.xz * 6.5 - uTime * 0.45)) * exp(-t * 0.14);
+
+            vec3 moonDir = normalize(vec3(0.04, 0.22, -0.97));
+            float sss = spow(max(0.0, dot(v, -moonDir + n * 0.48)), 3.8) * smoothstep(0.05, 0.34, hc);
+            // Dual GGX diamond glints: razor micro-sparkles + soft moonroad sheen
+            float diamondGlint = evalGGX(n, v, moonDir, 0.048);
+            float broadGlint = evalGGX(n, v, moonDir, 0.19);
+            float skyRimSpec = evalGGX(n, v, normalize(vec3(-0.38, 0.42, -0.82)), 0.14);
+
+            vec3 surf = vec3(0.008, 0.012, 0.020);
+            surf += refl * (0.26 + 1.22 * fres);
+            surf += causticRgb * (0.34 + 0.98 * crest) * 1.12;
+            surf += vec3(0.22, 0.62, 0.66) * sss * 1.10;
+            surf += vec3(2.80, 2.25, 1.58) * diamondGlint * 1.45 + vec3(1.22, 0.92, 0.56) * broadGlint * 0.58;
+            surf += vec3(0.82, 1.18, 1.48) * skyRimSpec * 1.05;
+            surf += vec3(0.95, 0.98, 1.04) * foam * 0.42;
+            col = mix(surf, sky, clamp(1.0 - exp(-t * t * 0.0064), 0.0, 1.0));
+          }
+
+          gl_FragColor = finalizeSceneOutput(col, uv, ringGlow);
+        }
+      `;
+
+      // PASS 1.5: Optical Iris & Chromatic Warp Scene Crossfade
+      const BLEND_FRAG_SRC = `
+        ${GLSL_PREC}
+        varying vec2 vUv;
+        uniform sampler2D uFrom;
+        uniform sampler2D uTo;
+        uniform float uMix;
+
+        void main() {
+          vec2 c = vUv - 0.5;
+          float r = length(c);
+          // Radial optical iris shock wave expands across frame during scene morph
+          float wave = smoothstep(uMix * 1.45 - 0.32, uMix * 1.45 + 0.06, r);
+          float m = 1.0 - wave;
+          float edge = sin(clamp(m, 0.0, 1.0) * 3.14159265);
+          vec2 shift = normalize(c + vec2(0.0001)) * edge * 0.012;
+
+          vec3 a = texture2D(uFrom, clamp(vUv - shift, 0.001, 0.999)).rgb;
+          vec3 bR = texture2D(uTo, clamp(vUv + shift * 1.2, 0.001, 0.999)).rgb;
+          vec3 bG = texture2D(uTo, clamp(vUv, 0.001, 0.999)).rgb;
+          vec3 bB = texture2D(uTo, clamp(vUv - shift * 0.6, 0.001, 0.999)).rgb;
+          vec3 b = vec3(bR.r, bG.g, bB.b);
+
+          gl_FragColor = vec4(mix(a, b, smoothstep(0.0, 1.0, m)), 1.0);
+        }
+      `;
+
+      // PASS 2: UE4 Karis Tone-Weighted YCoCg 3x3 Variance-Clipped Temporal Super-Sampling (TSSAA)
+      const TAA_FRAG_SRC = `
+        ${GLSL_PREC}
+        varying vec2 vUv;
+        uniform sampler2D uCurr;
+        uniform sampler2D uPrev;
+        uniform vec2 uTexel;
+        uniform float uBlend;
+
+        float luma(vec3 c) {
+          return dot(c, vec3(0.2126, 0.7152, 0.0722));
+        }
+
+        // Karis reversible luminance compression prevents 1-pixel HDR stars/glints from flickering or smearing
+        vec3 tonemapKaris(vec3 c) {
+          return c / (1.0 + luma(max(c, vec3(0.0))));
+        }
+
+        vec3 invTonemapKaris(vec3 c) {
+          return c / max(1.0 - luma(clamp(c, 0.0, 0.99)), 0.018);
+        }
+
+        vec3 rgbToYCoCg(vec3 c) {
+          float y  =  0.25 * c.r + 0.50 * c.g + 0.25 * c.b;
+          float co =  0.50 * c.r              - 0.50 * c.b;
+          float cg = -0.25 * c.r + 0.50 * c.g - 0.25 * c.b;
+          return vec3(y, co, cg);
+        }
+
+        vec3 yCoCgToRgb(vec3 c) {
+          float tmp = c.x - c.z;
+          return vec3(tmp + c.y, c.x + c.z, tmp - c.y);
+        }
+
+        void main() {
+          vec3 c0Raw = max(texture2D(uCurr, vUv).rgb, vec3(0.0));
+          if (uBlend <= 0.001) {
+            gl_FragColor = vec4(c0Raw, 1.0);
+            return;
+          }
+
+          vec3 c0T = tonemapKaris(c0Raw);
+
+          // 3x3 YCoCg moments in Karis tone-compressed space for ghost-free 4x-SSAA-class convergence
+          vec3 m1 = vec3(0.0);
+          vec3 m2 = vec3(0.0);
+          for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+              vec2 uv = clamp(vUv + vec2(float(x), float(y)) * uTexel, 0.001, 0.999);
+              vec3 s = rgbToYCoCg(tonemapKaris(max(texture2D(uCurr, uv).rgb, vec3(0.0))));
+              m1 += s;
+              m2 += s * s;
+            }
+          }
+          vec3 mean = m1 / 9.0;
+          vec3 variance = max(m2 / 9.0 - mean * mean, vec3(0.0));
+          vec3 sigma = sqrt(variance);
+
+          float gamma = 1.15;
+          vec3 boxMin = mean - gamma * sigma;
+          vec3 boxMax = mean + gamma * sigma;
+
+          vec3 prevRaw = max(texture2D(uPrev, vUv).rgb, vec3(0.0));
+          vec3 prevY = rgbToYCoCg(tonemapKaris(prevRaw));
+          vec3 clippedPrevT = max(yCoCgToRgb(clamp(prevY, boxMin, boxMax)), vec3(0.0));
+
+          // Adaptive temporal weight: tighter blend during sudden motion, deep supersampling on fine stable details
+          float lDiff = abs(luma(c0T) - luma(clippedPrevT)) / max(max(luma(c0T), luma(clippedPrevT)), 0.15);
+          float adaptBlend = uBlend * mix(1.0, 0.62, smoothstep(0.08, 0.45, lDiff));
+
+          vec3 blendedT = mix(c0T, clippedPrevT, adaptBlend);
+          gl_FragColor = vec4(max(invTonemapKaris(blendedT), vec3(0.0)), 1.0);
+        }
+      `;
+
+      // PASS 3: HDR-Native Perceptual FidelityFX CAS Contrast Adaptive Micro-Sharpening
+      // Operates in perceptual [0..1) tone space so both obsidian shadows AND 4.0+ specular ridges stay razor sharp
+      const CAS_FRAG_SRC = `
+        ${GLSL_PREC}
+        varying vec2 vUv;
+        uniform sampler2D uTex;
+        uniform vec2 uTexel;
+        uniform float uStrength;
+
+        float luma(vec3 c) {
+          return dot(c, vec3(0.2126, 0.7152, 0.0722));
+        }
+
+        vec3 toPercep(vec3 c) {
+          c = max(c, vec3(0.0));
+          return c / (1.0 + c);
+        }
+
+        vec3 fromPercep(vec3 p) {
+          p = clamp(p, vec3(0.0), vec3(0.985));
+          return p / (1.0 - p);
+        }
+
+        void main() {
+          vec3 cRaw = max(texture2D(uTex, vUv).rgb, vec3(0.0));
+          vec3 c = toPercep(cRaw);
+          vec3 n = toPercep(texture2D(uTex, clamp(vUv + vec2(0.0, uTexel.y), 0.001, 0.999)).rgb);
+          vec3 s = toPercep(texture2D(uTex, clamp(vUv - vec2(0.0, uTexel.y), 0.001, 0.999)).rgb);
+          vec3 e = toPercep(texture2D(uTex, clamp(vUv + vec2(uTexel.x, 0.0), 0.001, 0.999)).rgb);
+          vec3 w = toPercep(texture2D(uTex, clamp(vUv - vec2(uTexel.x, 0.0), 0.001, 0.999)).rgb);
+
+          vec3 mn = min(c, min(min(n, s), min(e, w)));
+          vec3 mx = max(c, max(max(n, s), max(e, w)));
+
+          float lMin = luma(mn);
+          float lMax = luma(mx);
+          float amp = sqrt(clamp(min(lMin, max(1.0 - lMax, 0.0)) / max(lMax, 0.001), 0.0, 1.0));
+          float peak = -1.0 / mix(8.0, 4.6, uStrength);
+          float weight = amp * peak;
+
+          vec3 sharpP = (c + (n + s + e + w) * weight) / max(1.0 + 4.0 * weight, 0.001);
+          sharpP = clamp(sharpP, max(vec3(0.0), mn * 0.94), min(vec3(0.985), mx * 1.06 + vec3(0.008)));
+          gl_FragColor = vec4(fromPercep(sharpP), 1.0);
+        }
+      `;
+
+      // PASS 4/5/6/7: Anti-Flicker 2x2 Karis-Average Soft-Knee HDR Bright Extract + Multi-Tier Optical Bloom
+      const BLUR_FRAG_SRC = `
+        ${GLSL_PREC}
+        varying vec2 vUv;
+        uniform sampler2D uTex;
+        uniform vec2 uDir;
+        uniform float uThreshold;
+        uniform float uAnamorphic;
+        uniform float uHdrMode;
+
+        vec3 readLinear(vec2 uv) {
+          vec3 c = texture2D(uTex, clamp(uv, 0.002, 0.998)).rgb;
+          if (uThreshold > 0.0 && uHdrMode < 0.5) {
+            c = c / max(1.0 - c * 0.42, 0.10);
+          }
+          return max(c, vec3(0.0));
+        }
+
+        vec3 softKneeExtract(vec3 c) {
+          float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+          float knee = 0.36;
+          float soft = clamp(lum - uThreshold + knee, 0.0, 2.0 * knee);
+          soft = (soft * soft) / (4.0 * knee + 0.0001);
+          float contrib = max(soft, lum - uThreshold) / max(lum, 0.0001);
+          c *= contrib;
+          return c / (1.0 + lum * 0.14);
+        }
+
+        vec3 sampleSoft(vec2 uv) {
+          if (uThreshold > 0.0) {
+            // 2x2 Karis-weighted vertical+horizontal box extraction eliminates 1px highlight bloom shimmer
+            vec2 o = vec2(uDir.x * 0.5, max(uDir.x, uDir.y) * 0.5);
+            vec3 a = softKneeExtract(readLinear(uv + vec2(-o.x, -o.y)));
+            vec3 b = softKneeExtract(readLinear(uv + vec2( o.x, -o.y)));
+            vec3 c = softKneeExtract(readLinear(uv + vec2(-o.x,  o.y)));
+            vec3 d = softKneeExtract(readLinear(uv + vec2( o.x,  o.y)));
+            float wa = 1.0 / (1.0 + dot(a, vec3(0.2126, 0.7152, 0.0722)));
+            float wb = 1.0 / (1.0 + dot(b, vec3(0.2126, 0.7152, 0.0722)));
+            float wc = 1.0 / (1.0 + dot(c, vec3(0.2126, 0.7152, 0.0722)));
+            float wd = 1.0 / (1.0 + dot(d, vec3(0.2126, 0.7152, 0.0722)));
+            return (a * wa + b * wb + c * wc + d * wd) / max(wa + wb + wc + wd, 0.0001);
+          }
+          return readLinear(uv);
+        }
+
+        void main() {
+          vec3 sum = sampleSoft(vUv) * 0.214;
+          sum += (sampleSoft(vUv + uDir * 1.35) + sampleSoft(vUv - uDir * 1.35)) * 0.186;
+          sum += (sampleSoft(vUv + uDir * 3.15) + sampleSoft(vUv - uDir * 3.15)) * 0.122;
+          sum += (sampleSoft(vUv + uDir * 5.55) + sampleSoft(vUv - uDir * 5.55)) * 0.062;
+          sum += (sampleSoft(vUv + uDir * 8.50) + sampleSoft(vUv - uDir * 8.50)) * 0.023;
+
+          if (uAnamorphic > 0.5) {
+            vec3 streak = vec3(0.0);
+            streak += (sampleSoft(vUv + uDir * 14.0) + sampleSoft(vUv - uDir * 14.0)) * 0.120;
+            streak += (sampleSoft(vUv + uDir * 24.0) + sampleSoft(vUv - uDir * 24.0)) * 0.072;
+            streak += (sampleSoft(vUv + uDir * 38.0) + sampleSoft(vUv - uDir * 38.0)) * 0.036;
+            streak += (sampleSoft(vUv + uDir * 56.0) + sampleSoft(vUv - uDir * 56.0)) * 0.018;
+            sum += streak * vec3(1.16, 1.00, 0.92);
+          }
+
+          gl_FragColor = vec4(sum, 1.0);
+        }
+      `;
+
+      // PASS 8: FULL PHYSICAL 14MM CINEMA OPTICS MASTER COMPOSITE
+      const COMPOSITE_FRAG_SRC = `
+        ${GLSL_PREC}
+        varying vec2 vUv;
+        uniform sampler2D uScene;
+        uniform sampler2D uBloomTight;
+        uniform sampler2D uBloomMid;
+        uniform sampler2D uHalo;
+        uniform vec2 uRes;
+        uniform float uTime;
+        uniform vec4 uShock;
+        uniform float uIntro;
+        uniform float uHdrMode;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(234.34, 435.345));
+          p += dot(p, p + 34.23);
+          return fract(p.x * p.y);
+        }
+
+        // Improved ACES Filmic with natural highlight desaturation (gold -> champagne -> incandescent white)
+        vec3 acesFilmic(vec3 x) {
+          float lum = dot(x, vec3(0.2126, 0.7152, 0.0722));
+          x = mix(x, vec3(lum), smoothstep(1.8, 7.5, lum) * 0.34);
+          return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+        }
+
+        vec3 toLinearHdr(vec3 c) {
+          if (uHdrMode > 0.5) return max(c, vec3(0.0));
+          return c / max(1.0 - c * 0.42, 0.10);
+        }
+
+        vec2 brownConradyWarp(vec2 uv, float k1, float k2) {
+          vec2 c = uv - 0.5;
+          float aspect = uRes.x / max(uRes.y, 1.0);
+          vec2 ca = vec2(c.x * min(aspect, 1.35), c.y * min(1.0 / aspect, 1.35));
+          float r2 = dot(ca, ca);
+          float scale = (1.0 + k1 * r2 + k2 * r2 * r2) / (1.0 + k1 * 0.34 + k2 * 0.12);
+          return 0.5 + c * scale;
+        }
+
+        vec3 spectralWeight(float t) {
+          vec3 w;
+          w.r = smoothstep(0.62, 0.05, t);
+          w.g = sin(t * 3.14159265);
+          w.b = smoothstep(0.38, 0.95, t);
+          return w;
+        }
+
+        void main() {
+          vec2 centeredRaw = vUv - 0.5;
+          float aspect = uRes.x / max(uRes.y, 1.0);
+          vec2 aspC = vec2(centeredRaw.x * min(aspect, 1.45), centeredRaw.y * min(1.0 / aspect, 1.45));
+          float r2 = dot(aspC, aspC);
+          float radialDist = sqrt(r2);
+
+          float sAge = uTime - uShock.z;
+          float shockEnv = (uShock.w > 0.1 && sAge > 0.0 && sAge < 1.4)
+            ? exp(-sAge * 3.2) * uShock.w
+            : 0.0;
+          float introEnv = exp(-uIntro * 2.4);
+
+          float k1 = 0.175 + shockEnv * 0.065 + introEnv * 0.055;
+          float k2 = 0.082 + shockEnv * 0.036;
+          vec2 lensUv = brownConradyWarp(vUv, k1, k2);
+          vec2 lensCentered = lensUv - 0.5;
+
+          // Sweet-spot protected 9-wavelength spectral dispersion:
+          // Center typography zone stays razor-sharp (zero chromatic smear); outer edges refract organically
+          float sweetSpot = smoothstep(0.10, 0.42, radialDist);
+          float dispStrength = (0.0068 * sweetSpot + shockEnv * 0.020 + introEnv * 0.014) * (0.35 + 1.85 * r2 + 1.25 * r2 * r2);
+          vec2 dispDir = lensCentered * dispStrength;
+
+          vec3 sceneHdr;
+          if (dispStrength < 0.00025) {
+            sceneHdr = toLinearHdr(texture2D(uScene, clamp(lensUv, 0.001, 0.999)).rgb);
+          } else {
+            vec3 sceneAccum = vec3(0.0);
+            vec3 weightSum = vec3(0.0);
+            for (int i = 0; i < 9; i++) {
+              float ft = float(i) / 8.0;
+              float shift = (ft - 0.5) * 2.0;
+              vec2 sampleUv = clamp(lensUv + dispDir * shift, 0.001, 0.999);
+              vec3 sw = spectralWeight(ft);
+              sceneAccum += toLinearHdr(texture2D(uScene, sampleUv).rgb) * sw;
+              weightSum += sw;
+            }
+            sceneHdr = sceneAccum / max(weightSum, vec3(0.001));
+          }
+
+          // Peripheral field-curvature micro-astigmatism (razor center -> cinema-lens soft corners)
+          float edgeSoft = smoothstep(0.38, 0.88, radialDist);
+          if (edgeSoft > 0.01) {
+            vec2 tanDir = vec2(-lensCentered.y, lensCentered.x) * (0.0038 * edgeSoft);
+            vec3 softTap = 0.5 * toLinearHdr(texture2D(uScene, clamp(lensUv + tanDir, 0.001, 0.999)).rgb)
+                         + 0.5 * toLinearHdr(texture2D(uScene, clamp(lensUv - tanDir, 0.001, 0.999)).rgb);
+            sceneHdr = mix(sceneHdr, softTap, edgeSoft * 0.32);
+          }
+
+          // 3-Tier Pyramid Optical Bloom (Tight Core + Mid Glow + Wide 35mm Kodak Vision3 Halation)
+          vec3 tightR = texture2D(uBloomTight, clamp(lensUv + dispDir * 0.55, 0.002, 0.998)).rgb;
+          vec3 tightG = texture2D(uBloomTight, clamp(lensUv, 0.002, 0.998)).rgb;
+          vec3 tightB = texture2D(uBloomTight, clamp(lensUv - dispDir * 0.55, 0.002, 0.998)).rgb;
+          vec3 bloomTight = vec3(tightR.r, tightG.g, tightB.b);
+
+          vec3 bloomMid = texture2D(uBloomMid, clamp(lensUv, 0.002, 0.998)).rgb;
+          vec3 haloWide = texture2D(uHalo, clamp(lensUv, 0.002, 0.998)).rgb;
+          vec3 halationTint = vec3(1.28, 0.84, 0.58);
+
+          // 6-Element Multi-Coated Internal Cinema Lens Flare Ghosts + Diffraction Halo Ring
+          vec2 gUv1 = clamp(0.5 - lensCentered * 0.94, 0.01, 0.99);
+          vec2 gUv2 = clamp(0.5 - lensCentered * 0.52, 0.01, 0.99);
+          vec2 gUv3 = clamp(0.5 - lensCentered * 1.46, 0.01, 0.99);
+          vec2 gUv4 = clamp(0.5 + lensCentered * 0.62, 0.01, 0.99);
+          vec2 gUv5 = clamp(0.5 - lensCentered * 0.28, 0.01, 0.99);
+          vec2 gUv6 = clamp(0.5 + lensCentered * 1.18, 0.01, 0.99);
+
+          vec3 ghosts = vec3(0.0);
+          ghosts += texture2D(uHalo, gUv1).rgb * vec3(0.70, 0.98, 1.36) * 0.14;
+          ghosts += texture2D(uHalo, gUv2).rgb * vec3(1.34, 0.96, 0.58) * 0.12;
+          ghosts += texture2D(uBloomMid, gUv3).rgb * vec3(0.62, 1.24, 1.04) * 0.08;
+          ghosts += texture2D(uHalo, gUv4).rgb * vec3(1.22, 0.74, 0.92) * 0.06;
+          ghosts += texture2D(uBloomMid, gUv5).rgb * vec3(0.92, 1.12, 1.28) * 0.05;
+          ghosts += texture2D(uHalo, gUv6).rgb * vec3(1.18, 0.84, 0.54) * 0.06;
+
+          vec2 haloRingUv = clamp(0.5 + (lensCentered / max(length(lensCentered), 0.0001)) * (radialDist * 0.55), 0.01, 0.99);
+          float ringProfile = exp(-abs(radialDist - 0.56) * 14.5);
+          vec3 lensRing = texture2D(uHalo, haloRingUv).rgb * vec3(0.88, 1.04, 1.26) * ringProfile * 0.16;
+
+          ghosts *= smoothstep(0.96, 0.10, radialDist);
+
+          vec3 col = sceneHdr
+                   + bloomTight * 0.44
+                   + bloomMid * 0.54
+                   + haloWide * halationTint * 0.60
+                   + ghosts
+                   + lensRing;
+
+          // ACES Filmic Tone Mapping + Gamma
+          col = acesFilmic(col * 1.06);
+          col = pow(max(col, vec3(0.0001)), vec3(0.4545));
+
+          // Filmic S-curve contrast for deep DCI-P3 AMOLED obsidian blacks
+          col = mix(col, col * col * (3.0 - 2.0 * col), 0.15);
+
+          // Real physics cos^4(theta) ultra-wide illumination falloff
+          float cosTheta = 1.0 / sqrt(1.0 + r2 * 0.88);
+          float cos4Falloff = cosTheta * cosTheta * cosTheta * cosTheta;
+          col *= mix(0.26, 1.0, cos4Falloff);
+
+          // Subtle curved optical lens bezel shadow at extreme corners
+          float cornerMask = smoothstep(1.20, 0.78, radialDist);
+          col *= mix(0.70, 1.0, cornerMask);
+
+          // Luminance-weighted 35mm fine silver-halide film grain (cleanest in pure blacks & specular cores)
+          float outLum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float grainMask = smoothstep(0.02, 0.22, outLum) * smoothstep(0.98, 0.62, outLum);
+          float g1 = hash21(gl_FragCoord.xy + fract(uTime * 1.13) * 419.0);
+          float g2 = hash21(gl_FragCoord.xy + fract(uTime * 1.71) * 733.0 + 17.3);
+          float triNoise = g1 - g2; // Triangular PDF [-1, +1]
+          col += triNoise * (0.015 * grainMask + 0.0039); // Includes 10-bit equivalent anti-banding dither
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      // 16-point Halton(2, 3) low-discrepancy sub-pixel jitter sequence for 4x SSAA-class TSSAA
+      const HALTON = [
+        [0.0000, 0.0000],
+        [0.5000 - 0.5, 0.3333 - 0.5],
+        [0.2500 - 0.5, 0.6667 - 0.5],
+        [0.7500 - 0.5, 0.1111 - 0.5],
+        [0.1250 - 0.5, 0.4444 - 0.5],
+        [0.6250 - 0.5, 0.7778 - 0.5],
+        [0.3750 - 0.5, 0.2222 - 0.5],
+        [0.8750 - 0.5, 0.5556 - 0.5],
+        [0.0625 - 0.5, 0.8889 - 0.5],
+        [0.5625 - 0.5, 0.0370 - 0.5],
+        [0.3125 - 0.5, 0.3704 - 0.5],
+        [0.8125 - 0.5, 0.7037 - 0.5],
+        [0.1875 - 0.5, 0.1481 - 0.5],
+        [0.6875 - 0.5, 0.4815 - 0.5],
+        [0.4375 - 0.5, 0.8148 - 0.5],
+        [0.9375 - 0.5, 0.2593 - 0.5]
+      ];
+
+      const SCENE_SHADERS_SRC = [
+        FRAG_SCENE_MONOLITH,
+        FRAG_SCENE_SINGULARITY,
+        FRAG_SCENE_CATHEDRAL,
+        FRAG_SCENE_CAUSTICS
+      ];
+
+      let gl = null;
+      let isWebGL2 = false;
+      let useFloatHdr = false;
+      let hdrInternalFormat = 0;
+      let hdrTexType = 0;
+      let glReady = false;
+      let quadBuf = null;
+
+      let progScenes = [null, null, null, null];
+      let uScenes = [null, null, null, null];
+      let progBlend = null, progTaa = null, progCas = null, progBlur = null, progComp = null;
+      let uBlend = {}, uTaa = {}, uCas = {}, uBlur = {}, uComp = {};
+
+      let fboScene = null, fboSceneB = null, fboSceneMix = null;
+      let fboAccumA = null, fboAccumB = null, fboSharp = null;
+      let fboBloomA = null, fboBloomB = null;
+      let fboMidA = null, fboMidB = null;
+      let fboHaloA = null, fboHaloB = null;
+
+      let accumIndex = 0;
+      let taaResetFrames = 4;
+      let frameCount = 0;
+      let renderScale = 1.0;
+
+      function updatePipelineLabel() {
+        if (!glReady) {
+          vfPipeTagEl.textContent = '2D FALLBACK';
+          return;
+        }
+        const hdrTag = useFloatHdr ? 'HDR16F' : 'HDR8E';
+        const qTag = ultraQuality ? 'ULTRA' : 'CAS';
+        vfPipeTagEl.textContent = `${hdrTag} · ${qTag}`;
+      }
+
+      function createProgram(vsSrc, fsSrc) {
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+            console.error('Shader compile error:', gl.getShaderInfoLog(sh));
+            gl.deleteShader(sh);
+            return null;
+          }
+          return sh;
+        };
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) return null;
+        const p = gl.createProgram();
+        gl.attachShader(p, vs);
+        gl.attachShader(p, fs);
+        gl.linkProgram(p);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+          console.error('Program link error:', gl.getProgramInfoLog(p));
+          gl.deleteProgram(p);
+          return null;
+        }
+        return p;
+      }
+
+      function cacheSceneUniforms(prog) {
+        return {
+          uRes: gl.getUniformLocation(prog, 'uRes'),
+          uTime: gl.getUniformLocation(prog, 'uTime'),
+          uMouse: gl.getUniformLocation(prog, 'uMouse'),
+          uShock: gl.getUniformLocation(prog, 'uShock'),
+          uIntro: gl.getUniformLocation(prog, 'uIntro'),
+          uJitter: gl.getUniformLocation(prog, 'uJitter'),
+          uFrame: gl.getUniformLocation(prog, 'uFrame'),
+          uHdrMode: gl.getUniformLocation(prog, 'uHdrMode')
+        };
+      }
+
+      function ensureSceneCompiled(idx) {
+        if (!glReady || !gl || progScenes[idx]) return Boolean(progScenes[idx]);
+        const p = createProgram(QUAD_VERT_SRC, SCENE_SHADERS_SRC[idx]);
+        if (p) {
+          progScenes[idx] = p;
+          uScenes[idx] = cacheSceneUniforms(p);
+          return true;
+        }
+        return false;
+      }
+
+      function testFloatFboSupport(internalFmt, type) {
+        const tex = gl.createTexture();
+        const fb = gl.createFramebuffer();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        while (gl.getError() !== gl.NO_ERROR) {}
+        gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, 16, 16, 0, gl.RGBA, type, null);
+        const texErr = gl.getError();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.deleteFramebuffer(fb);
+        gl.deleteTexture(tex);
+        return texErr === gl.NO_ERROR && status === gl.FRAMEBUFFER_COMPLETE;
+      }
+
+      function detectHdrCapability() {
+        useFloatHdr = false;
+        hdrInternalFormat = gl.RGBA;
+        hdrTexType = gl.UNSIGNED_BYTE;
+
+        if (isWebGL2) {
+          const extColorFloat = gl.getExtension('EXT_color_buffer_float');
+          const extColorHalf = gl.getExtension('EXT_color_buffer_half_float');
+          if ((extColorFloat || extColorHalf) && testFloatFboSupport(gl.RGBA16F, gl.HALF_FLOAT)) {
+            useFloatHdr = true;
+            hdrInternalFormat = gl.RGBA16F;
+            hdrTexType = gl.HALF_FLOAT;
+            return;
+          }
+        } else {
+          const extHalf = gl.getExtension('OES_texture_half_float');
+          const extHalfLin = gl.getExtension('OES_texture_half_float_linear');
+          gl.getExtension('EXT_color_buffer_half_float');
+          if (extHalf && extHalfLin && testFloatFboSupport(gl.RGBA, extHalf.HALF_FLOAT_OES)) {
+            useFloatHdr = true;
+            hdrInternalFormat = gl.RGBA;
+            hdrTexType = extHalf.HALF_FLOAT_OES;
+            return;
+          }
+        }
+      }
+
+      function createFBO(w, h) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, hdrInternalFormat, w, h, 0, gl.RGBA, hdrTexType, null);
+
+        const fb = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        if (status !== gl.FRAMEBUFFER_COMPLETE) {
+          gl.deleteFramebuffer(fb);
+          gl.deleteTexture(tex);
+          return null;
+        }
+        return { fb, tex, w, h };
+      }
+
+      function resizeFBO(target, w, h) {
+        if (!target) return createFBO(w, h);
+        if (target.w === w && target.h === h) return target;
+        target.w = w; target.h = h;
+        gl.bindTexture(gl.TEXTURE_2D, target.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, hdrInternalFormat, w, h, 0, gl.RGBA, hdrTexType, null);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        return target;
+      }
+
+      function bindQuad(prog) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+        const loc = gl.getAttribLocation(prog, 'aPos');
+        if (loc >= 0) {
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        }
+      }
+
+      function unbindTextures() {
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
+      }
+
+      function resetAllFboRefs() {
+        fboScene = fboSceneB = fboSceneMix = null;
+        fboAccumA = fboAccumB = fboSharp = null;
+        fboBloomA = fboBloomB = fboMidA = fboMidB = fboHaloA = fboHaloB = null;
+      }
+
+      function initWebGL() {
+        try {
+          glReady = false;
+          progScenes = [null, null, null, null];
+          uScenes = [null, null, null, null];
+          resetAllFboRefs();
+
+          const opts = { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' };
+          gl = glCanvas.getContext('webgl2', opts);
+          if (gl) {
+            isWebGL2 = true;
+          } else {
+            isWebGL2 = false;
+            gl = glCanvas.getContext('webgl', opts) || glCanvas.getContext('experimental-webgl', opts);
+          }
+
+          if (!gl) {
+            updatePipelineLabel();
+            return false;
+          }
+
+          detectHdrCapability();
+
+          progBlend = createProgram(QUAD_VERT_SRC, BLEND_FRAG_SRC);
+          progTaa = createProgram(QUAD_VERT_SRC, TAA_FRAG_SRC);
+          progCas = createProgram(QUAD_VERT_SRC, CAS_FRAG_SRC);
+          progBlur = createProgram(QUAD_VERT_SRC, BLUR_FRAG_SRC);
+          progComp = createProgram(QUAD_VERT_SRC, COMPOSITE_FRAG_SRC);
+          if (!progBlend || !progTaa || !progCas || !progBlur || !progComp) {
+            updatePipelineLabel();
+            return false;
+          }
+
+          // Compile active scene immediately for near-instant startup
+          const p0 = createProgram(QUAD_VERT_SRC, SCENE_SHADERS_SRC[activeSceneIdx]);
+          if (!p0) {
+            updatePipelineLabel();
+            return false;
+          }
+          progScenes[activeSceneIdx] = p0;
+          uScenes[activeSceneIdx] = cacheSceneUniforms(p0);
+
+          quadBuf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+
+          uBlend = {
+            uFrom: gl.getUniformLocation(progBlend, 'uFrom'),
+            uTo: gl.getUniformLocation(progBlend, 'uTo'),
+            uMix: gl.getUniformLocation(progBlend, 'uMix')
+          };
+
+          uTaa = {
+            uCurr: gl.getUniformLocation(progTaa, 'uCurr'),
+            uPrev: gl.getUniformLocation(progTaa, 'uPrev'),
+            uTexel: gl.getUniformLocation(progTaa, 'uTexel'),
+            uBlend: gl.getUniformLocation(progTaa, 'uBlend')
+          };
+
+          uCas = {
+            uTex: gl.getUniformLocation(progCas, 'uTex'),
+            uTexel: gl.getUniformLocation(progCas, 'uTexel'),
+            uStrength: gl.getUniformLocation(progCas, 'uStrength')
+          };
+
+          uBlur = {
+            uTex: gl.getUniformLocation(progBlur, 'uTex'),
+            uDir: gl.getUniformLocation(progBlur, 'uDir'),
+            uThreshold: gl.getUniformLocation(progBlur, 'uThreshold'),
+            uAnamorphic: gl.getUniformLocation(progBlur, 'uAnamorphic'),
+            uHdrMode: gl.getUniformLocation(progBlur, 'uHdrMode')
+          };
+
+          uComp = {
+            uScene: gl.getUniformLocation(progComp, 'uScene'),
+            uBloomTight: gl.getUniformLocation(progComp, 'uBloomTight'),
+            uBloomMid: gl.getUniformLocation(progComp, 'uBloomMid'),
+            uHalo: gl.getUniformLocation(progComp, 'uHalo'),
+            uRes: gl.getUniformLocation(progComp, 'uRes'),
+            uTime: gl.getUniformLocation(progComp, 'uTime'),
+            uShock: gl.getUniformLocation(progComp, 'uShock'),
+            uIntro: gl.getUniformLocation(progComp, 'uIntro'),
+            uHdrMode: gl.getUniformLocation(progComp, 'uHdrMode')
+          };
+
+          glReady = true;
+          updatePipelineLabel();
+
+          // Warm up remaining scene shaders quietly after intro starts
+          [0, 1, 2, 3].forEach((idx, order) => {
+            if (idx === activeSceneIdx) return;
+            setTimeout(() => { ensureSceneCompiled(idx); }, 900 + order * 420);
+          });
+
+          return true;
+        } catch (err) {
+          console.error('WebGL init failed:', err);
+          glReady = false;
+          updatePipelineLabel();
+          return false;
+        }
+      }
+
+      glCanvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        glReady = false;
+        updatePipelineLabel();
+      }, false);
+
+      glCanvas.addEventListener('webglcontextrestored', () => {
+        if (initWebGL()) resize();
+      }, false);
+
+      function syncFBOs() {
+        if (!glReady || !gl) return;
+        const sw = Math.max(64, Math.floor(glCanvas.width * renderScale));
+        const sh = Math.max(64, Math.floor(glCanvas.height * renderScale));
+        const bw = Math.max(32, Math.floor(sw * 0.5));
+        const bh = Math.max(32, Math.floor(sh * 0.5));
+        const mw = Math.max(24, Math.floor(sw * 0.25));
+        const mh = Math.max(24, Math.floor(sh * 0.25));
+        const hw = Math.max(16, Math.floor(sw * 0.125));
+        const hh = Math.max(16, Math.floor(sh * 0.125));
+
+        fboScene = resizeFBO(fboScene, sw, sh);
+        fboSceneB = resizeFBO(fboSceneB, sw, sh);
+        fboSceneMix = resizeFBO(fboSceneMix, sw, sh);
+        fboAccumA = resizeFBO(fboAccumA, sw, sh);
+        fboAccumB = resizeFBO(fboAccumB, sw, sh);
+        fboSharp = resizeFBO(fboSharp, sw, sh);
+        fboBloomA = resizeFBO(fboBloomA, bw, bh);
+        fboBloomB = resizeFBO(fboBloomB, bw, bh);
+        fboMidA = resizeFBO(fboMidA, mw, mh);
+        fboMidB = resizeFBO(fboMidB, mw, mh);
+        fboHaloA = resizeFBO(fboHaloA, hw, hh);
+        fboHaloB = resizeFBO(fboHaloB, hw, hh);
+
+        if (!fboScene || !fboAccumA || !fboAccumB || !fboSharp || !fboBloomA || !fboBloomB || !fboMidA || !fboMidB || !fboHaloA || !fboHaloB) {
+          // Graceful downgrade if float FBO failed at full resolution
+          if (useFloatHdr) {
+            useFloatHdr = false;
+            hdrInternalFormat = gl.RGBA;
+            hdrTexType = gl.UNSIGNED_BYTE;
+            resetAllFboRefs();
+            updatePipelineLabel();
+            syncFBOs();
+            return;
+          }
+          glReady = false;
+          updatePipelineLabel();
+          return;
+        }
+        taaResetFrames = 3;
+      }
+
+      // ================================================================
+      // 5. 2D OPTICAL OVERLAY: 3-DEPTH PARTICLES, DIFFRACTION GLINTS,
+      //    CAT'S-EYE ANAMORPHIC BOKEH, SILK BEZIER TRAIL & FOCUS SCALES
+      // ================================================================
+      const fxCtx = fxCanvas.getContext('2d');
+      let stageW = 1, stageH = 1;
+      const bokehOrbs = [], dust = [], farStars = [], glints = [], sparks = [], lensDust = [];
+
+      function rgbaStr(rgb, a) {
+        return `rgba(${rgb[0] | 0}, ${rgb[1] | 0}, ${rgb[2] | 0}, ${a.toFixed(4)})`;
+      }
+
+      function initParticles() {
+        bokehOrbs.length = 0;
+        for (let i = 0; i < 20; i++) {
+          bokehOrbs.push({
+            x: Math.random() * stageW,
+            y: Math.random() * stageH,
+            r: 20 + Math.random() * 68,
+            vx: (Math.random() - 0.5) * 0.22,
+            vy: -(0.07 + Math.random() * 0.24),
+            phase: Math.random() * Math.PI * 2,
+            warm: Math.random() > 0.36
+          });
+        }
+
+        farStars.length = 0;
+        for (let i = 0; i < 64; i++) {
+          farStars.push({
+            x: Math.random() * stageW,
+            y: Math.random() * stageH,
+            r: 0.42 + Math.random() * 0.72,
+            vy: -(0.03 + Math.random() * 0.08),
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.9 + Math.random() * 2.1,
+            warm: Math.random() > 0.42
+          });
+        }
+
+        dust.length = 0;
+        for (let i = 0; i < 92; i++) {
+          const z = 0.24 + Math.random() * 0.88;
+          dust.push({
+            x: Math.random() * stageW,
+            y: Math.random() * stageH,
+            z,
+            r: (0.50 + Math.random() * 1.75) * z,
+            vx: (Math.random() - 0.5) * 0.18 * z,
+            vy: -(0.09 + Math.random() * 0.30) * z,
+            phase: Math.random() * Math.PI * 2,
+            warm: Math.random() > 0.32
+          });
+        }
+
+        // Occasional crystal diffraction starburst glints
+        glints.length = 0;
+        for (let i = 0; i < 9; i++) {
+          glints.push({
+            x: Math.random() * stageW,
+            y: Math.random() * stageH,
+            vx: (Math.random() - 0.5) * 0.16,
+            vy: -(0.05 + Math.random() * 0.14),
+            phase: Math.random() * Math.PI * 2,
+            freq: 0.45 + Math.random() * 0.55,
+            size: 5.5 + Math.random() * 9.5,
+            warm: Math.random() > 0.35
+          });
+        }
+
+        // Subtle front-lens element micro-dust illuminated only during high-energy optical flashes
+        lensDust.length = 0;
+        for (let i = 0; i < 28; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = 0.22 + Math.random() * 0.46;
+          lensDust.push({
+            nx: 0.5 + Math.cos(ang) * rad,
+            ny: 0.5 + Math.sin(ang) * rad,
+            r: 2.5 + Math.random() * 11.0,
+            alpha: 0.025 + Math.random() * 0.055,
+            warm: Math.random() > 0.42
+          });
+        }
+      }
+
+      function spawnBurst(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+          const speed = 1.5 + Math.random() * 7.8;
+          sparks.push({
+            x, y,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed,
+            life: 1.0,
+            decay: 0.012 + Math.random() * 0.020,
+            size: 0.95 + Math.random() * 1.85,
+            warm: Math.random() > 0.26
+          });
+        }
+      }
+
+      function drawFallbackBg(t) {
+        const g = fxCtx.createRadialGradient(
+          stageW * (0.5 + pointer.sx * 0.08), stageH * (0.5 - pointer.sy * 0.08), 20,
+          stageW * 0.5, stageH * 0.5, Math.max(stageW, stageH) * 0.74
+        );
+        g.addColorStop(0, rgbaStr(sceneColor.warm, 0.24));
+        g.addColorStop(0.5, 'rgba(10, 12, 20, 0.96)');
+        g.addColorStop(1, '#030306');
+        fxCtx.fillStyle = g;
+        fxCtx.fillRect(0, 0, stageW, stageH);
+
+        fxCtx.save();
+        fxCtx.translate(stageW * 0.5, stageH * 0.5);
+        for (let i = 0; i < 5; i++) {
+          fxCtx.rotate(t * 0.12 * (i % 2 === 0 ? 1 : -1) + i * 0.72);
+          fxCtx.strokeStyle = i % 2 === 0 ? rgbaStr(sceneColor.warm, 0.22) : rgbaStr(sceneColor.cool, 0.16);
+          fxCtx.lineWidth = 1.0;
+          fxCtx.beginPath();
+          fxCtx.ellipse(0, 0, Math.min(stageW, stageH) * (0.16 + i * 0.07), Math.min(stageW, stageH) * (0.08 + i * 0.042), 0, 0, Math.PI * 2);
+          fxCtx.stroke();
+        }
+        fxCtx.restore();
+      }
+
+      // Ultra-crisp pixel-aligned cinema viewfinder side focus scales
+      function drawOpticalFocusScales() {
+        if (cleanMode || !stage.classList.contains('stage-ready') || stageW < 420) return;
+        const alphaBase = isFullscreenActive() ? 0.12 : 0.26;
+        const margin = 20;
+        const spanH = Math.min(stageH * 0.34, 240);
+        const startY = Math.round((stageH - spanH) * 0.5);
+        const ticks = 16;
+
+        fxCtx.save();
+        fxCtx.lineWidth = 1;
+        for (let side = 0; side < 2; side++) {
+          const xBase = side === 0 ? margin : stageW - margin;
+          const dir = side === 0 ? 1 : -1;
+          for (let i = 0; i <= ticks; i++) {
+            const y = Math.round(startY + (spanH * i) / ticks) + 0.5;
+            const isMajor = i % 4 === 0;
+            const len = isMajor ? 7 : 3.5;
+            fxCtx.strokeStyle = isMajor
+              ? `rgba(252, 247, 238, ${(alphaBase * 1.15).toFixed(3)})`
+              : `rgba(252, 247, 238, ${(alphaBase * 0.58).toFixed(3)})`;
+            fxCtx.beginPath();
+            fxCtx.moveTo(xBase, y);
+            fxCtx.lineTo(xBase + dir * len, y);
+            fxCtx.stroke();
+          }
+
+          // Live floating focus needle synchronized to pointer/gyro Y
+          const needleY = Math.round(startY + spanH * (0.5 - pointer.sy * 0.42)) + 0.5;
+          fxCtx.strokeStyle = rgbaStr(sceneColor.warm, alphaBase * 2.4);
+          fxCtx.beginPath();
+          fxCtx.moveTo(xBase - dir * 1, needleY);
+          fxCtx.lineTo(xBase + dir * 11, needleY);
+          fxCtx.stroke();
+        }
+        fxCtx.restore();
+      }
+
+      function renderOverlayFX(t) {
+        fxCtx.clearRect(0, 0, stageW, stageH);
+        if (!glReady) drawFallbackBg(t);
+
+        fxCtx.save();
+        fxCtx.globalCompositeOperation = 'lighter';
+
+        // 1. Far crisp stardust layer
+        for (let i = 0; i < farStars.length; i++) {
+          const s = farStars[i];
+          s.y += s.vy;
+          if (s.y < -4) { s.y = stageH + 4; s.x = Math.random() * stageW; }
+          const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+          fxCtx.fillStyle = rgbaStr(s.warm ? sceneColor.warm : sceneColor.cool, tw * 0.26);
+          fxCtx.beginPath();
+          fxCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+
+        // 2. Cat's-eye anamorphic bokeh orbs with subtle spherical-aberration edge rings
+        for (let i = 0; i < bokehOrbs.length; i++) {
+          const b = bokehOrbs[i];
+          b.x += b.vx + pointer.sx * 0.46;
+          b.y += b.vy - pointer.sy * 0.36;
+          if (b.y < -b.r) { b.y = stageH + b.r; b.x = Math.random() * stageW; }
+          if (b.x < -b.r) b.x = stageW + b.r;
+          if (b.x > stageW + b.r) b.x = -b.r;
+
+          const dx = (b.x - stageW * 0.5) / Math.max(stageW * 0.5, 1);
+          const dy = (b.y - stageH * 0.5) / Math.max(stageH * 0.5, 1);
+          const radial = Math.min(1.2, Math.hypot(dx, dy));
+          const catEyeAng = Math.atan2(dy, dx);
+          const squeeze = Math.max(0.54, 0.78 - radial * 0.17);
+
+          const a = 0.042 * (0.52 + 0.48 * Math.sin(t * 0.85 + b.phase));
+          const col = b.warm ? sceneColor.warm : sceneColor.cool;
+          fxCtx.save();
+          fxCtx.translate(b.x, b.y);
+          fxCtx.rotate(catEyeAng);
+          fxCtx.scale(squeeze, 1.0);
+          const grad = fxCtx.createRadialGradient(0, 0, 0, 0, 0, b.r);
+          grad.addColorStop(0, rgbaStr(sceneColor.core, a * 0.95));
+          grad.addColorStop(0.66, rgbaStr(col, a * 0.52));
+          grad.addColorStop(0.88, rgbaStr(col, a * 0.92));
+          grad.addColorStop(0.96, rgbaStr(sceneColor.core, a * 0.56));
+          grad.addColorStop(1, rgbaStr(col, 0));
+          fxCtx.fillStyle = grad;
+          fxCtx.beginPath();
+          fxCtx.arc(0, 0, b.r, 0, Math.PI * 2);
+          fxCtx.fill();
+          fxCtx.restore();
+        }
+
+        // 3. Mid-depth curl-drifting luminous embers
+        for (let i = 0; i < dust.length; i++) {
+          const p = dust[i];
+          const curlX = Math.sin(t * 0.72 + p.y * 0.008 + p.phase) * 0.16 * p.z;
+          const ox = p.x, oy = p.y;
+          p.x += p.vx + pointer.sx * 0.28 * p.z + curlX;
+          p.y += p.vy - pointer.sy * 0.22 * p.z;
+
+          if (p.y < -14) { p.y = stageH + 14; p.x = Math.random() * stageW; continue; }
+          if (p.y > stageH + 14) { p.y = -14; continue; }
+          if (p.x < -14) { p.x = stageW + 14; continue; }
+          if (p.x > stageW + 14) { p.x = -14; continue; }
+
+          const alpha = 0.34 * p.z * (0.28 + 0.72 * (0.5 + 0.5 * Math.sin(t * 1.85 + p.phase)));
+          fxCtx.strokeStyle = rgbaStr(p.warm ? sceneColor.warm : sceneColor.cool, alpha);
+          fxCtx.lineWidth = p.r;
+          fxCtx.lineCap = 'round';
+          fxCtx.beginPath();
+          fxCtx.moveTo(ox, oy);
+          fxCtx.lineTo(p.x, p.y);
+          fxCtx.stroke();
+        }
+
+        // 4. Needle-sharp 4-point diffraction starburst micro-glints
+        for (let i = 0; i < glints.length; i++) {
+          const g = glints[i];
+          g.x += g.vx + pointer.sx * 0.18;
+          g.y += g.vy - pointer.sy * 0.14;
+          if (g.y < -20) { g.y = stageH + 20; g.x = Math.random() * stageW; }
+          if (g.x < -20) g.x = stageW + 20;
+          if (g.x > stageW + 20) g.x = -20;
+
+          const wave = Math.max(0, Math.sin(t * g.freq + g.phase));
+          const flash = Math.pow(wave, 10.0);
+          if (flash < 0.02) continue;
+
+          const sz = g.size * (0.55 + 0.65 * flash);
+          const col = g.warm ? sceneColor.warm : sceneColor.cool;
+          fxCtx.save();
+          fxCtx.translate(g.x, g.y);
+          fxCtx.strokeStyle = rgbaStr(col, flash * 0.58);
+          fxCtx.lineWidth = 0.85;
+          fxCtx.beginPath();
+          fxCtx.moveTo(-sz * 1.45, 0); fxCtx.lineTo(sz * 1.45, 0);
+          fxCtx.moveTo(0, -sz * 0.82); fxCtx.lineTo(0, sz * 0.82);
+          fxCtx.stroke();
+          fxCtx.fillStyle = rgbaStr(sceneColor.core, flash * 0.85);
+          fxCtx.beginPath();
+          fxCtx.arc(0, 0, 1.25 * flash + 0.4, 0, Math.PI * 2);
+          fxCtx.fill();
+          fxCtx.restore();
+        }
+
+        // 5. Velocity-streaked spark bursts
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          const px = s.x, py = s.y;
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vx = s.vx * 0.942 + Math.sin(t * 9.0 + i) * 0.04;
+          s.vy = s.vy * 0.942 + 0.022;
+          s.life -= s.decay;
+          if (s.life <= 0) { sparks.splice(i, 1); continue; }
+
+          fxCtx.strokeStyle = rgbaStr(s.warm ? sceneColor.warm : sceneColor.cool, s.life * 0.92);
+          fxCtx.lineWidth = Math.max(0.65, s.size * s.life);
+          fxCtx.lineCap = 'round';
+          fxCtx.beginPath();
+          fxCtx.moveTo(px, py);
+          fxCtx.lineTo(s.x, s.y);
+          fxCtx.stroke();
+        }
+
+        // 6. Instant horizontal mini-anamorphic optical flashes on shockwave
+        for (let i = anamorphicFlashes.length - 1; i >= 0; i--) {
+          const f = anamorphicFlashes[i];
+          f.life -= 0.036;
+          if (f.life <= 0) { anamorphicFlashes.splice(i, 1); continue; }
+          const ease = f.life * f.life;
+          const halfW = f.width * 0.5 * (1.15 - f.life * 0.35);
+          const grad = fxCtx.createLinearGradient(f.x - halfW, f.y, f.x + halfW, f.y);
+          grad.addColorStop(0, rgbaStr(sceneColor.cool, 0));
+          grad.addColorStop(0.24, rgbaStr(sceneColor.cool, ease * 0.24));
+          grad.addColorStop(0.5, rgbaStr(sceneColor.core, ease * 0.72));
+          grad.addColorStop(0.76, rgbaStr(sceneColor.warm, ease * 0.24));
+          grad.addColorStop(1, rgbaStr(sceneColor.warm, 0));
+          fxCtx.strokeStyle = grad;
+          fxCtx.lineWidth = 1.6 * ease + 0.4;
+          fxCtx.beginPath();
+          fxCtx.moveTo(f.x - halfW, f.y);
+          fxCtx.lineTo(f.x + halfW, f.y);
+          fxCtx.stroke();
+        }
+
+        // 7. Triple-harmonic chromatic optical shockwave rings
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const rg = rings[i];
+          rg.r += (rg.maxR - rg.r) * (rg.secondary ? 0.072 : 0.090) + 3.2;
+          rg.life -= rg.secondary ? 0.028 : 0.023;
+          if (rg.life <= 0) { rings.splice(i, 1); continue; }
+          const a = rg.life * rg.life * (rg.secondary ? 0.32 : 0.54);
+
+          fxCtx.strokeStyle = rgbaStr(sceneColor.core, a * 0.85);
+          fxCtx.lineWidth = (rg.secondary ? 1.0 : 1.55) * rg.life;
+          fxCtx.beginPath();
+          fxCtx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+          fxCtx.stroke();
+
+          if (!rg.secondary) {
+            fxCtx.strokeStyle = rgbaStr(sceneColor.warm, a * 0.76);
+            fxCtx.lineWidth = 1.1 * rg.life;
+            fxCtx.beginPath();
+            fxCtx.arc(rg.x, rg.y, rg.r * 1.030, 0, Math.PI * 2);
+            fxCtx.stroke();
+
+            fxCtx.strokeStyle = rgbaStr(sceneColor.cool, a * 0.70);
+            fxCtx.lineWidth = 0.9 * rg.life;
+            fxCtx.beginPath();
+            fxCtx.arc(rg.x, rg.y, rg.r * 0.960, 0, Math.PI * 2);
+            fxCtx.stroke();
+          }
+        }
+
+        // 8. Smooth quadratic-interpolated dual-core luminous silk ribbon trail
+        for (let i = trail.length - 1; i >= 0; i--) {
+          trail[i].life -= 0.038;
+          if (trail[i].life <= 0) trail.splice(i, 1);
+        }
+        if (trail.length > 3) {
+          for (let i = 1; i < trail.length - 1; i++) {
+            const p0 = trail[i - 1], p1 = trail[i], p2 = trail[i + 1];
+            const mx0 = (p0.x + p1.x) * 0.5, my0 = (p0.y + p1.y) * 0.5;
+            const mx1 = (p1.x + p2.x) * 0.5, my1 = (p1.y + p2.y) * 0.5;
+            const frac = i / trail.length;
+            const alpha = frac * p1.life;
+
+            fxCtx.strokeStyle = rgbaStr(sceneColor.warm, alpha * 0.22);
+            fxCtx.lineWidth = Math.max(0.9, frac * 6.0);
+            fxCtx.lineCap = 'round';
+            fxCtx.beginPath();
+            fxCtx.moveTo(mx0, my0);
+            fxCtx.quadraticCurveTo(p1.x, p1.y, mx1, my1);
+            fxCtx.stroke();
+
+            fxCtx.strokeStyle = rgbaStr(sceneColor.core, alpha * 0.46);
+            fxCtx.lineWidth = Math.max(0.45, frac * 1.5);
+            fxCtx.beginPath();
+            fxCtx.moveTo(mx0, my0);
+            fxCtx.quadraticCurveTo(p1.x, p1.y, mx1, my1);
+            fxCtx.stroke();
+          }
+        }
+
+        // 8b. Backlit front-lens element micro-dust (illuminates briefly during optical ignition & shockwaves)
+        if (lensDustFlare > 0.015) {
+          for (let i = 0; i < lensDust.length; i++) {
+            const ld = lensDust[i];
+            const lx = ld.nx * stageW + pointer.sx * 6;
+            const ly = ld.ny * stageH - pointer.sy * 6;
+            const a = ld.alpha * lensDustFlare;
+            const col = ld.warm ? sceneColor.warm : sceneColor.cool;
+            const grad = fxCtx.createRadialGradient(lx, ly, 0, lx, ly, ld.r);
+            grad.addColorStop(0, rgbaStr(sceneColor.core, a * 0.9));
+            grad.addColorStop(0.65, rgbaStr(col, a * 0.55));
+            grad.addColorStop(1, rgbaStr(col, 0));
+            fxCtx.fillStyle = grad;
+            fxCtx.beginPath();
+            fxCtx.arc(lx, ly, ld.r, 0, Math.PI * 2);
+            fxCtx.fill();
+          }
+        }
+
+        fxCtx.restore();
+
+        // 9. Cinema precision focus scales & desktop optical reticle
+        drawOpticalFocusScales();
+
+        if (pointer.inside && !pointer.isTouch && !cleanMode) {
+          const retR = 14 + Math.min(8, pointer.speed * 0.24);
+          fxCtx.save();
+          fxCtx.strokeStyle = rgbaStr(sceneColor.warm, 0.30);
+          fxCtx.lineWidth = 0.9;
+          fxCtx.beginPath();
+          fxCtx.arc(pointer.spx, pointer.spy, retR, 0, Math.PI * 2);
+          fxCtx.stroke();
+          // 4 subtle optical reticle ticks
+          fxCtx.strokeStyle = rgbaStr(sceneColor.core, 0.36);
+          fxCtx.beginPath();
+          fxCtx.moveTo(pointer.spx - retR - 4, pointer.spy); fxCtx.lineTo(pointer.spx - retR + 2, pointer.spy);
+          fxCtx.moveTo(pointer.spx + retR - 2, pointer.spy); fxCtx.lineTo(pointer.spx + retR + 4, pointer.spy);
+          fxCtx.moveTo(pointer.spx, pointer.spy - retR - 4); fxCtx.lineTo(pointer.spx, pointer.spy - retR + 2);
+          fxCtx.moveTo(pointer.spx, pointer.spy + retR - 2); fxCtx.lineTo(pointer.spx, pointer.spy + retR + 4);
+          fxCtx.stroke();
+          fxCtx.fillStyle = rgbaStr(sceneColor.core, 0.88);
+          fxCtx.beginPath();
+          fxCtx.arc(pointer.px, pointer.py, 1.8, 0, Math.PI * 2);
+          fxCtx.fill();
+          fxCtx.restore();
+        }
+      }
+
+      // ================================================================
+      // 6. SPRING-PHYSICS TYPOGRAPHY + LIVE MIRROR SYNC + LIGHT COUPLING
+      // ================================================================
+      function stepSpring(val, vel, target, stiffness, damping, dt) {
+        const acc = (target - val) * stiffness - vel * damping;
+        vel += acc * dt;
+        val += vel * dt;
+        return [val, vel];
+      }
+
+      function updateTypographyPhysics(t, dt) {
+        const subDt = Math.min(dt, 0.033);
+
+        if (t > nextAutoSheen) {
+          triggerSheen();
+          nextAutoSheen = t + 7.2;
+        }
+
+        const targetRigY = pointer.sx * 11.5 + Math.sin(t * 0.55) * 1.75;
+        const targetRigX = pointer.sy * 8.2 + Math.cos(t * 0.45) * 1.35;
+        [rigSpring.z, rigSpring.vz] = stepSpring(rigSpring.z, rigSpring.vz, 0, 122, 14, subDt);
+        [rigSpring.rx, rigSpring.vrx] = stepSpring(rigSpring.rx, rigSpring.vrx, targetRigX, 96, 13, subDt);
+        [rigSpring.ry, rigSpring.vry] = stepSpring(rigSpring.ry, rigSpring.vry, targetRigY, 96, 13, subDt);
+
+        typoRig.style.transform =
+          `translate3d(0, 0, ${rigSpring.z.toFixed(2)}px) ` +
+          `rotateX(${rigSpring.rx.toFixed(2)}deg) rotateY(${rigSpring.ry.toFixed(2)}deg)`;
+
+        reflectionEl.style.transform =
+          `scaleY(-0.54) translate3d(${(-pointer.sx * 6.0).toFixed(2)}px, ${(-12 + pointer.sy * 3.6).toFixed(2)}%, 0)`;
+
+        const shX = (-pointer.sx * 8.2).toFixed(2);
+        const shY = (pointer.sy * 6.0 + 3.4).toFixed(2);
+        outputEl.style.textShadow =
+          `${shX}px ${shY}px 32px rgba(0, 0, 0, 0.94), ` +
+          `${(pointer.sx * 2.4).toFixed(2)}px ${(-pointer.sy * 1.7).toFixed(2)}px 2px rgba(255, 246, 224, 0.28), ` +
+          `0 0 56px ${rgbaStr(sceneColor.warm, 0.24)}`;
+
+        if (REDUCED_MOTION) return;
+
+        const rect = stage.getBoundingClientRect();
+        const cx = rect.left + pointer.spx;
+        const cy = rect.top + pointer.spy;
+        const isOceanScene = activeSceneIdx === 3;
+
+        for (let i = 0; i < charSpans.length; i++) {
+          const sp = springs[i];
+          const el = charSpans[i];
+          const rel = reflSpans[i];
+
+          if (!sp.entered) {
+            el.style.opacity = '0';
+            el.style.filter = 'blur(20px)';
+            rel.style.opacity = '0';
+            continue;
+          }
+
+          let influence = 0;
+          let dirX = 0;
+          if (pointer.inside) {
+            const r = el.getBoundingClientRect();
+            const gx = r.left + r.width * 0.5;
+            const gy = r.top + r.height * 0.5;
+            const dx = cx - gx;
+            const dy = cy - gy;
+            const dist = Math.hypot(dx, dy);
+            influence = Math.exp(-(dist * dist) / (124 * 124));
+            dirX = Math.max(-1, Math.min(1, dx / 70));
+
+            // Delicate luminous micro-embers rising when cursor brushes a glyph
+            if (influence > 0.62 && sparks.length < 180 && Math.random() < (i === 11 ? 0.14 : 0.055)) {
+              sparks.push({
+                x: (gx - rect.left) + (Math.random() - 0.5) * r.width * 0.7,
+                y: (gy - rect.top) + (Math.random() - 0.5) * r.height * 0.4,
+                vx: (Math.random() - 0.5) * 0.75,
+                vy: -(0.55 + Math.random() * 1.15),
+                life: 0.78,
+                decay: 0.022 + Math.random() * 0.018,
+                size: 0.75 + Math.random() * 1.05,
+                warm: i === 11 || Math.random() > 0.32
+              });
+            }
+          }
+
+          const e2 = sp.edgeNorm * sp.edgeNorm;
+          const curveZ = -e2 * 16.5;
+          const curveRy = -sp.edgeNorm * 8.4;
+          const edgeFringe = e2 * 1.48;
+
+          const idleY = Math.sin(t * 1.65 - i * 0.28) * 1.55;
+          const tgtY = idleY - influence * 13.0;
+          const tgtZ = curveZ + influence * 38.0;
+          const tgtRx = influence * 9.5;
+          const tgtRy = curveRy - dirX * influence * 16.5;
+          const tgtSc = 1 + influence * 0.155;
+
+          [sp.y, sp.vy] = stepSpring(sp.y, sp.vy, tgtY, 178, 16, subDt);
+          [sp.z, sp.vz] = stepSpring(sp.z, sp.vz, tgtZ, 152, 15, subDt);
+          [sp.rx, sp.vrx] = stepSpring(sp.rx, sp.vrx, tgtRx, 158, 15, subDt);
+          [sp.ry, sp.vry] = stepSpring(sp.ry, sp.vry, tgtRy, 148, 14, subDt);
+          [sp.sc, sp.vsc] = stepSpring(sp.sc, sp.vsc, tgtSc, 192, 17, subDt);
+
+          // Velocity-coupled micro chromatic dispersion makes spring impacts feel optically alive
+          const velBoost = Math.min(3.5, Math.abs(sp.vy) * 0.012 + Math.abs(sp.vz) * 0.008);
+          sp.opacity = Math.min(1, sp.opacity + subDt * 3.8);
+          sp.blur = Math.max(0, sp.blur - subDt * 44.0);
+          sp.heat = Math.max(0, sp.heat - subDt * 2.1);
+          sp.split = Math.max(edgeFringe + influence * 2.3 + velBoost, sp.split * Math.exp(-subDt * 6.5));
+
+          const glow = Math.min(1, sp.heat * 1.18 + influence * 0.52 + e2 * 0.32 + velBoost * 0.16);
+
+          el.style.opacity = sp.opacity.toFixed(3);
+          el.style.filter = sp.blur > 0.15 ? `blur(${sp.blur.toFixed(2)}px)` : 'none';
+          el.style.setProperty('--ty', `${sp.y.toFixed(2)}px`);
+          el.style.setProperty('--tz', `${sp.z.toFixed(2)}px`);
+          el.style.setProperty('--rx', `${sp.rx.toFixed(2)}deg`);
+          el.style.setProperty('--ry', `${sp.ry.toFixed(2)}deg`);
+          el.style.setProperty('--sc', sp.sc.toFixed(3));
+          el.style.setProperty('--split', `${sp.split.toFixed(2)}px`);
+          el.style.setProperty('--glow', glow.toFixed(3));
+
+          // Synchronized per-glyph obsidian/ocean mirror reflection
+          const rippleX = isOceanScene ? Math.sin(t * 3.8 + i * 0.72) * 2.1 : 0;
+          rel.style.opacity = sp.opacity.toFixed(3);
+          rel.style.transform = `translate3d(${rippleX.toFixed(2)}px, ${(sp.y * 0.55).toFixed(2)}px, 0) scale(${sp.sc.toFixed(3)})`;
+        }
+      }
+
+      // ================================================================
+      // 7. RESIZE, ADAPTIVE QUALITY GOVERNOR & 9-PASS MASTER RENDER LOOP
+      // ================================================================
+      function resize() {
+        const vv = window.visualViewport;
+        const rect = stage.getBoundingClientRect();
+        stageW = Math.max(1, vv ? vv.width : (rect.width || window.innerWidth || 1));
+        stageH = Math.max(1, vv ? vv.height : (rect.height || window.innerHeight || 1));
+
+        const maxFxDpr = ultraQuality ? 2.5 : 2.0;
+        const fxDpr = Math.min(window.devicePixelRatio || 1, maxFxDpr);
+        fxCanvas.width = Math.max(1, Math.floor(stageW * fxDpr));
+        fxCanvas.height = Math.max(1, Math.floor(stageH * fxDpr));
+        fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
+
+        const maxGlDpr = ultraQuality ? 2.5 : 2.0;
+        const glDpr = Math.min(window.devicePixelRatio || 1, maxGlDpr);
+        glCanvas.width = Math.max(64, Math.floor(stageW * glDpr));
+        glCanvas.height = Math.max(64, Math.floor(stageH * glDpr));
+
+        syncFBOs();
+        if (dust.length === 0) initParticles();
+      }
+
+      window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => resize()).observe(stage);
+      }
+
+      initWebGL();
+      resize();
+      pointer.spx = stageW * 0.5;
+      pointer.spy = stageH * 0.5;
+
+      const bootTime = performance.now();
+      let elapsedSec = 0;
+      let lastFrame = bootTime;
+      let avgFrameMs = 20.0;
+      let scaleCooldown = 0;
+      let fpsUiTimer = 0;
+
+      playIntroSequence(false);
+
+      function renderScenePass(sceneIdx, targetFbo, introProgress, jitterX, jitterY) {
+        const prog = progScenes[sceneIdx] || progScenes[0];
+        const uni = uScenes[sceneIdx] || uScenes[0];
+        if (!prog || !uni) return;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, targetFbo.fb);
+        gl.viewport(0, 0, targetFbo.w, targetFbo.h);
+        gl.useProgram(prog);
+        bindQuad(prog);
+        gl.uniform2f(uni.uRes, targetFbo.w, targetFbo.h);
+        gl.uniform1f(uni.uTime, elapsedSec);
+        gl.uniform2f(uni.uMouse, pointer.sx, pointer.sy);
+        gl.uniform4f(uni.uShock, shock.x, shock.y, shock.start, shock.active);
+        gl.uniform1f(uni.uIntro, introProgress);
+        gl.uniform2f(uni.uJitter, jitterX, jitterY);
+        gl.uniform1f(uni.uFrame, frameCount % 64);
+        gl.uniform1f(uni.uHdrMode, useFloatHdr ? 1.0 : 0.0);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+
+      function renderWebGLMaster(introProgress) {
+        if (!glReady || !gl || !fboScene) return;
+        const hdrFlag = useFloatHdr ? 1.0 : 0.0;
+
+        const jIdx = frameCount % HALTON.length;
+        const jitterX = HALTON[jIdx][0] * 0.92;
+        const jitterY = HALTON[jIdx][1] * 0.92;
+
+        // PASS 1: Independent 14mm Curvilinear PBR Raymarched HDR Scene(s)
+        unbindTextures();
+        let currentSceneFbo = fboScene;
+        if (sceneTransition < 0.998 && prevSceneIdx !== activeSceneIdx && progScenes[prevSceneIdx] && progScenes[activeSceneIdx]) {
+          renderScenePass(prevSceneIdx, fboScene, introProgress, jitterX, jitterY);
+          renderScenePass(activeSceneIdx, fboSceneB, introProgress, jitterX, jitterY);
+
+          // PASS 1.5: Optical Iris Chromatic Crossfade
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fboSceneMix.fb);
+          gl.viewport(0, 0, fboSceneMix.w, fboSceneMix.h);
+          gl.useProgram(progBlend);
+          bindQuad(progBlend);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, fboScene.tex);
+          gl.uniform1i(uBlend.uFrom, 0);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, fboSceneB.tex);
+          gl.uniform1i(uBlend.uTo, 1);
+          gl.uniform1f(uBlend.uMix, sceneTransition);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+          currentSceneFbo = fboSceneMix;
+        } else {
+          renderScenePass(activeSceneIdx, fboScene, introProgress, jitterX, jitterY);
+        }
+
+        // PASS 2: 16-tap Halton YCoCg 3x3 Variance-Clipped TSSAA
+        const prevFbo = accumIndex === 0 ? fboAccumA : fboAccumB;
+        const dstFbo = accumIndex === 0 ? fboAccumB : fboAccumA;
+        const taaBlend = taaResetFrames > 0 ? 0.0 : (sceneTransition < 0.99 ? 0.42 : 0.78);
+        if (taaResetFrames > 0) taaResetFrames--;
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, dstFbo.fb);
+        gl.viewport(0, 0, dstFbo.w, dstFbo.h);
+        gl.useProgram(progTaa);
+        bindQuad(progTaa);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, currentSceneFbo.tex);
+        gl.uniform1i(uTaa.uCurr, 0);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, prevFbo.tex);
+        gl.uniform1i(uTaa.uPrev, 1);
+        gl.uniform2f(uTaa.uTexel, 1.0 / dstFbo.w, 1.0 / dstFbo.h);
+        gl.uniform1f(uTaa.uBlend, taaBlend);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        accumIndex = 1 - accumIndex;
+
+        // PASS 3: FidelityFX CAS Adaptive Micro-Contrast Sharpening
+        unbindTextures();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboSharp.fb);
+        gl.viewport(0, 0, fboSharp.w, fboSharp.h);
+        gl.useProgram(progCas);
+        bindQuad(progCas);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, dstFbo.tex);
+        gl.uniform1i(uCas.uTex, 0);
+        gl.uniform2f(uCas.uTexel, 1.0 / fboSharp.w, 1.0 / fboSharp.h);
+        gl.uniform1f(uCas.uStrength, ultraQuality ? 0.86 : 0.76);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        // PASS 4: Karis-Suppressed Soft-Knee HDR Bright Extract + Wide Horizontal Anamorphic Streak (1/2)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fb);
+        gl.viewport(0, 0, fboBloomA.w, fboBloomA.h);
+        gl.useProgram(progBlur);
+        bindQuad(progBlur);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, fboSharp.tex);
+        gl.uniform1i(uBlur.uTex, 0);
+        gl.uniform2f(uBlur.uDir, 1.0 / fboBloomA.w, 0.0);
+        gl.uniform1f(uBlur.uThreshold, 0.44);
+        gl.uniform1f(uBlur.uAnamorphic, 1.0);
+        gl.uniform1f(uBlur.uHdrMode, hdrFlag);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        // PASS 5: Vertical Tight Optical Micro-Bloom (1/2)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomB.fb);
+        gl.viewport(0, 0, fboBloomB.w, fboBloomB.h);
+        gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
+        gl.uniform2f(uBlur.uDir, 0.0, 1.0 / fboBloomB.h);
+        gl.uniform1f(uBlur.uThreshold, 0.0);
+        gl.uniform1f(uBlur.uAnamorphic, 0.0);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        // PASS 6: Quarter-Res Medium Optical Bloom (1/4 H+V)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboMidA.fb);
+        gl.viewport(0, 0, fboMidA.w, fboMidA.h);
+        gl.bindTexture(gl.TEXTURE_2D, fboBloomB.tex);
+        gl.uniform2f(uBlur.uDir, 1.35 / fboMidA.w, 0.0);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboMidB.fb);
+        gl.viewport(0, 0, fboMidB.w, fboMidB.h);
+        gl.bindTexture(gl.TEXTURE_2D, fboMidA.tex);
+        gl.uniform2f(uBlur.uDir, 0.0, 1.35 / fboMidB.h);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        // PASS 7: Eighth-Res 35mm Kodak Vision3 Film Halation (1/8 H+V)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboHaloA.fb);
+        gl.viewport(0, 0, fboHaloA.w, fboHaloA.h);
+        gl.bindTexture(gl.TEXTURE_2D, fboMidB.tex);
+        gl.uniform2f(uBlur.uDir, 1.65 / fboHaloA.w, 0.0);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboHaloB.fb);
+        gl.viewport(0, 0, fboHaloB.w, fboHaloB.h);
+        gl.bindTexture(gl.TEXTURE_2D, fboHaloA.tex);
+        gl.uniform2f(uBlur.uDir, 0.0, 1.65 / fboHaloB.h);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        // PASS 8: Final Physical 14mm Cinema Optics Master Composite -> Screen
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+        gl.useProgram(progComp);
+        bindQuad(progComp);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, fboSharp.tex);
+        gl.uniform1i(uComp.uScene, 0);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, fboBloomB.tex);
+        gl.uniform1i(uComp.uBloomTight, 1);
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, fboMidB.tex);
+        gl.uniform1i(uComp.uBloomMid, 2);
+        gl.activeTexture(gl.TEXTURE3);
+        gl.bindTexture(gl.TEXTURE_2D, fboHaloB.tex);
+        gl.uniform1i(uComp.uHalo, 3);
+        gl.uniform2f(uComp.uRes, glCanvas.width, glCanvas.height);
+        gl.uniform1f(uComp.uTime, elapsedSec);
+        gl.uniform4f(uComp.uShock, shock.x, shock.y, shock.start, shock.active);
+        gl.uniform1f(uComp.uIntro, introProgress);
+        gl.uniform1f(uComp.uHdrMode, hdrFlag);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        unbindTextures();
+        frameCount++;
+      }
+
+      function tick(now) {
+        const rawMs = now - lastFrame;
+        const dt = Math.min(rawMs / 1000, 0.05);
+        lastFrame = now;
+        elapsedSec = (now - bootTime) / 1000;
+
+        avgFrameMs = avgFrameMs * 0.92 + Math.min(Math.max(rawMs, 4), 66) * 0.08;
+        scaleCooldown = Math.max(0, scaleCooldown - dt);
+        if (!ultraQuality && elapsedSec > 1.8 && scaleCooldown <= 0) {
+          if (avgFrameMs > 30.8 && renderScale > 0.72) {
+            renderScale = Math.max(0.72, renderScale - 0.08);
+            syncFBOs();
+            scaleCooldown = 1.4;
+          } else if (avgFrameMs < 23.0 && renderScale < 1.0) {
+            renderScale = Math.min(1.0, renderScale + 0.06);
+            syncFBOs();
+            scaleCooldown = 2.0;
+          }
+        }
+
+        fpsUiTimer += dt;
+        if (fpsUiTimer >= 0.45) {
+          fpsUiTimer = 0;
+          const fps = Math.max(1, Math.min(144, Math.round(1000 / Math.max(avgFrameMs, 1))));
+          vfFpsTagEl.textContent = `${fps} FPS`;
+        }
+
+        // Smooth scene transition, lens dust flare decay & ambient color interpolation
+        if (sceneTransition < 1.0) {
+          sceneTransition = Math.min(1.0, sceneTransition + dt * 1.45);
+        }
+        lensDustFlare *= Math.exp(-dt * 2.15);
+        const pal = SCENE_PALETTES[activeSceneIdx];
+        const colDamp = 1 - Math.exp(-dt * 3.5);
+        for (let c = 0; c < 3; c++) {
+          sceneColor.warm[c] += (pal.warm[c] - sceneColor.warm[c]) * colDamp;
+          sceneColor.cool[c] += (pal.cool[c] - sceneColor.cool[c]) * colDamp;
+          sceneColor.core[c] += (pal.core[c] - sceneColor.core[c]) * colDamp;
+        }
+
+        pointer.speed *= Math.exp(-dt * 12.0);
+        const targetX = Math.max(-1, Math.min(1, pointer.x + gyro.x * 0.65));
+        const targetY = Math.max(-1, Math.min(1, pointer.y - gyro.y * 0.65));
+        const damp = 1 - Math.exp(-dt * 6.5);
+        pointer.sx += (targetX - pointer.sx) * damp;
+        pointer.sy += (targetY - pointer.sy) * damp;
+        pointer.spx += (pointer.px - pointer.spx) * (1 - Math.exp(-dt * 11.5));
+        pointer.spy += (pointer.py - pointer.spy) * (1 - Math.exp(-dt * 11.5));
+
+        const introProgress = Math.min((now - introStartTime) / 1900, 2.0);
+
+        renderWebGLMaster(introProgress);
+        renderOverlayFX(elapsedSec);
+        updateTypographyPhysics(elapsedSec, dt);
+
+        requestAnimationFrame(tick);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          lastFrame = performance.now();
+          taaResetFrames = Math.max(taaResetFrames, 2);
+        }
+      });
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
